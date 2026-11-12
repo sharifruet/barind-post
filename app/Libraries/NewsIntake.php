@@ -351,7 +351,7 @@ class NewsIntake
             $failures[] = sprintf('body is %d words, minimum is %d', $wordCount, $automation->autoPublishMinWords);
         }
 
-        if ($similar !== null) {
+        if ($similar !== null && (float) $similar['score'] >= TitleSimilarity::PUBLISH_BLOCK) {
             $failures[] = sprintf('possible duplicate of #%d (%d%%)', $similar['id'], (int) round($similar['score'] * 100));
         }
 

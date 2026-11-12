@@ -66,6 +66,12 @@ final class PublishGateTest extends CIUnitTestCase
         $this->assertStringContainsString('87%', $failures[0]);
     }
 
+    public function testADuplicateBelowSixtyFivePercentMayPublish(): void
+    {
+        $this->assertSame([], $this->gates($this->goodArticle(), 250, ['id' => 42, 'title' => 'x', 'score' => 0.64]));
+        $this->assertNotEmpty($this->gates($this->goodArticle(), 250, ['id' => 42, 'title' => 'x', 'score' => 0.65]));
+    }
+
     public function testAnArticleWithNoSubtitleAndNoKeyPointsStaysADraft(): void
     {
         $article = ['subtitle' => null, 'lead_text' => '', 'source_url' => 'https://example.test/a/1'];

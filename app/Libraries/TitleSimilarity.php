@@ -16,6 +16,9 @@ final class TitleSimilarity
     /** Flag as a possible duplicate at or above this score. */
     public const THRESHOLD = 0.6;
 
+    /** Hold an automated article as a draft at or above this score; below it, it may publish (still flagged). */
+    public const PUBLISH_BLOCK = 0.65;
+
     /** Minimum shared content words before a score counts at all. */
     private const MIN_SHARED = 3;
 
