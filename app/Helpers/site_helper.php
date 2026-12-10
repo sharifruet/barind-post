@@ -85,3 +85,48 @@ if (! function_exists('og_image_url')) {
         return base_url('og/' . $id . '.png');
     }
 }
+
+if (! function_exists('site_ticker')) {
+    /**
+     * Data for the header's breaking bar and headline strip, shown on every public
+     * page: the newest story with the "ব্রেকিং" kicker published within
+     * $breakingHours (the kicker has no end time of its own yet), and the newest
+     * $limit headlines. Memoised per request; empty when the database is
+     * unavailable (DB-free tests), so the header simply renders without them.
+     *
+     * @return array{breaking: ?array, latest: list<array>}
+     */
+    function site_ticker(int $limit = 8, int $breakingHours = 12): array
+    {
+        static $ticker = null;
+        if ($ticker !== null) {
+            return $ticker;
+        }
+
+        $ticker = ['breaking' => null, 'latest' => []];
+        try {
+            $db = \Config\Database::connect();
+
+            $ticker['breaking'] = $db->table('news n')
+                ->select('n.id, n.slug, n.title, n.published_at')
+                ->join('kickers k', 'n.kicker_id = k.id')
+                ->where('k.text', 'ব্রেকিং')
+                ->where('n.status', 'published')
+                ->where('n.published_at >=', date('Y-m-d H:i:s', time() - $breakingHours * 3600))
+                ->orderBy('n.published_at', 'DESC')
+                ->limit(1)
+                ->get()->getRowArray() ?: null;
+
+            $ticker['latest'] = $db->table('news')
+                ->select('id, slug, title, published_at')
+                ->where('status', 'published')
+                ->orderBy('published_at', 'DESC')
+                ->limit($limit)
+                ->get()->getResultArray();
+        } catch (\Throwable $e) {
+            log_message('error', 'site_ticker failed: ' . $e->getMessage());
+        }
+
+        return $ticker;
+    }
+}

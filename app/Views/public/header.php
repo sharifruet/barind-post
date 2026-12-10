@@ -1,6 +1,8 @@
 <?php
 /**
- * Masthead + primary navigation.
+ * Breaking bar, masthead, primary navigation and the latest-headlines strip.
+ * Breaking and strip data come from site_ticker(); their behaviour is in
+ * public/assets/js/site.js.
  * $categories is supplied by every public controller action.
  */
 $sportsNavEvents = [];
@@ -27,36 +29,50 @@ foreach (menu_categories($categories ?? []) as $cat) {
 // Highlight the section currently being viewed.
 $activeSlug = $category['slug'] ?? null;
 ?>
-<div class="topbar">
-    <div class="container">
-        <div class="topbar__inner">
-            <span class="topbar__date"><?= esc(format_bangla_date(date('Y-m-d'), true), 'raw') ?></span>
-            <div class="topbar__social">
-                <?php foreach (config('SiteInfo')->socialLinks() as $social): ?>
-                    <a href="<?= esc($social['url'], 'attr') ?>" target="_blank" rel="noopener" aria-label="<?= esc($social['label'], 'attr') ?>"><i class="<?= esc($social['icon'], 'attr') ?>"></i></a>
-                <?php endforeach; ?>
-                <a href="/rss" aria-label="RSS"><i class="fas fa-rss"></i></a>
-            </div>
-        </div>
+<?php
+$ticker     = site_ticker();
+$breaking   = $ticker['breaking'];
+$stripItems = array_values(array_filter($ticker['latest'], static fn (array $r): bool => (int) $r['id'] !== (int) ($breaking['id'] ?? 0)));
+?>
+<?php if ($breaking): ?>
+<div class="brk" id="brk" data-id="<?= (int) $breaking['id'] ?>" role="region" aria-label="ব্রেকিং নিউজ" data-nosnippet>
+    <div class="container brk__inner">
+        <span class="brk__pulse" aria-hidden="true"></span>
+        <span class="brk__label">ব্রেকিং</span>
+        <time datetime="<?= esc($breaking['published_at'], 'attr') ?>"><?= esc(wire_time($breaking['published_at'])) ?></time>
+        <a class="brk__headline" href="/news/<?= esc(rawurlencode($breaking['slug']), 'attr') ?>"><?= esc($breaking['title']) ?></a>
+        <span class="brk__tools">
+            <button type="button" class="iconbtn" data-brk-pin aria-pressed="false" aria-label="উপরে আটকে রাখুন" title="উপরে আটকে রাখুন"><i class="fas fa-thumbtack"></i></button>
+            <button type="button" class="iconbtn" data-brk-close aria-label="বন্ধ করুন" title="বন্ধ করুন"><i class="fas fa-xmark"></i></button>
+        </span>
     </div>
 </div>
+<script>
+// Hide a breaking story this reader already closed before it paints (site.js handles the buttons).
+(function () { var b = document.getElementById('brk'); try { if (localStorage.getItem('bp-brk-closed') === b.dataset.id) b.hidden = true; } catch (e) {} })();
+</script>
+<?php endif; ?>
 
 <header class="masthead">
     <div class="container">
-        <div class="masthead__inner">
+        <div class="masthead__inner" data-nosnippet>
+            <p class="masthead__date"><?= esc(format_bangla_date(date('Y-m-d'), true), 'raw') ?></p>
+
             <a class="masthead__brand" href="/">
-                <img class="masthead__logo" src="<?= base_url('public/logo.png') ?>" alt="বারিন্দ পোস্ট">
+                <img class="masthead__logo" src="<?= base_url('public/logo.png') ?>" alt="">
                 <span>
                     <span class="masthead__name">বারিন্দ পোস্ট</span>
                     <span class="masthead__tagline">গোদাগাড়ী · রাজশাহী</span>
                 </span>
             </a>
 
-            <div class="masthead__search">
+            <div class="masthead__tools">
                 <form class="searchbox" method="get" action="/search" role="search">
                     <input type="search" name="q" placeholder="সংবাদ খুঁজুন…" aria-label="সংবাদ খুঁজুন" value="<?= esc($query ?? '', 'attr') ?>">
                     <button type="submit" aria-label="খুঁজুন"><i class="fas fa-search"></i></button>
                 </form>
+                <a class="iconbtn masthead__search-link" href="/search" aria-label="খুঁজুন"><i class="fas fa-search"></i></a>
+                <button type="button" class="iconbtn" data-theme-toggle aria-pressed="false" aria-label="রাতের মোড"><i class="fas fa-moon"></i></button>
             </div>
         </div>
     </div>
@@ -64,7 +80,7 @@ $activeSlug = $category['slug'] ?? null;
 
 <nav class="mainnav" id="mainnav">
     <div class="container">
-        <div class="mainnav__inner" id="mainnavInner">
+        <div class="mainnav__inner" id="mainnavInner" data-nosnippet>
             <a class="mainnav__link mainnav__home" href="/" aria-label="প্রচ্ছদ"><i class="fas fa-home"></i></a>
 
             <?php foreach ($navCategories as $cat): ?>
@@ -92,6 +108,31 @@ $activeSlug = $category['slug'] ?? null;
         </div>
     </div>
 </nav>
+
+<?php if ($stripItems !== []): ?>
+<div class="strip" id="strip" role="region" aria-label="সর্বশেষ শিরোনাম" data-nosnippet>
+    <div class="container strip__inner">
+        <span class="strip__label"><span class="strip__dot" aria-hidden="true"></span>সর্বশেষ</span>
+        <div class="strip__viewport">
+            <?php foreach ($stripItems as $i => $item): ?>
+                <a class="strip__item<?= $i === 0 ? ' is-on' : '' ?>" href="/news/<?= esc(rawurlencode($item['slug']), 'attr') ?>"<?= $i === 0 ? '' : ' tabindex="-1" aria-hidden="true"' ?>>
+                    <time datetime="<?= esc($item['published_at'], 'attr') ?>"><?= esc(wire_time($item['published_at'])) ?></time>
+                    <span><?= esc($item['title']) ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+        <?php if (count($stripItems) > 1): ?>
+            <div class="strip__controls">
+                <button type="button" class="iconbtn" data-strip-prev aria-label="আগের শিরোনাম"><i class="fas fa-chevron-left"></i></button>
+                <button type="button" class="iconbtn" data-strip-play aria-label="থামান"><i class="fas fa-pause"></i></button>
+                <button type="button" class="iconbtn" data-strip-next aria-label="পরের শিরোনাম"><i class="fas fa-chevron-right"></i></button>
+                <span class="strip__count" data-strip-count></span>
+            </div>
+            <span class="strip__progress" data-strip-progress></span>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
 
 <script>
 /**

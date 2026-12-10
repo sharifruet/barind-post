@@ -47,7 +47,8 @@ $railList = array_slice($railStories, 4, 8);
         <div class="col-lg-8">
             <article class="article" itemscope itemtype="https://schema.org/NewsArticle">
                 <?php if (! empty($news['kicker'])): ?>
-                    <span class="kicker kicker--bar article__kicker" style="color: <?= esc($news['kicker_color'] ?? '#c8102e', 'attr') ?>;">
+                    <?php $tone = kicker_tone($news['kicker'] ?? ''); ?>
+                    <span class="kicker kicker--bar article__kicker<?= $tone !== '' ? ' kicker--' . $tone : '' ?>">
                         <?= esc($news['kicker'], 'raw') ?>
                     </span>
                 <?php endif; ?>

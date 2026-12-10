@@ -4,6 +4,17 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+    // Light is the default for everyone; dark only when this reader chose it with the
+    // moon button (site.js). Set before the stylesheets load so the page never flashes.
+    (function () {
+        var t = null;
+        try { t = localStorage.getItem('bp-theme'); } catch (e) {}
+        t = t === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.setAttribute('data-bs-theme', t);
+    })();
+    </script>
     <meta name="csrf-token" content="<?= csrf_hash() ?>">
     <meta name="csrf-header" content="<?= csrf_header() ?>">
     <script>
@@ -69,8 +80,8 @@
     <?php endif; ?>
     
     <!-- Additional SEO Meta Tags -->
-    <meta name="theme-color" content="#dc3545">
-    <meta name="msapplication-TileColor" content="#dc3545">
+    <meta name="theme-color" content="#0f5c63">
+    <meta name="msapplication-TileColor" content="#0f5c63">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="বারিন্দ পোস্ট">
@@ -165,6 +176,9 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
+    <!-- Theme toggle, breaking bar, headline strip, key-point toggles -->
+    <script src="<?= asset_url('assets/js/site.js') ?>" defer></script>
+
     <!-- Twitter Widget Script -->
     <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
     

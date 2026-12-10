@@ -192,7 +192,7 @@ if (! function_exists('render_article_body')) {
         $html = paragraphs_to_html($html);
 
         // Colon may sit inside or outside <strong>; CKEditor may emit &nbsp;.
-        $pattern = '~<blockquote>\s*<p>\s*<strong>\s*আরও\s*পড়ুন\s*[:：]?\s*</strong>\s*[:：]?(?:\s|&nbsp;)*'
+        $pattern = '~<blockquote>\s*<p>\s*<strong>\s*আরও\s*প(?:ড়|ড়)ুন\s*[:：]?\s*</strong>\s*[:：]?(?:\s|&nbsp;)*'
                  . '<a\s+href="([^"]+)"[^>]*>(.*?)</a>\s*</p>\s*</blockquote>~su';
 
         return preg_replace_callback($pattern, static function (array $m): string {

@@ -76,6 +76,14 @@ final class TextHelperTest extends CIUnitTestCase
         $this->assertSame('', render_article_body(null));
     }
 
+    public function testRelatedStoryBlockAcceptsPrecomposedRra(): void
+    {
+        // "পড়ুন" typed with U+09DC (ড়) instead of ড + nukta (U+09A1 U+09BC) looks identical.
+        $html = render_article_body("<blockquote><p><strong>\u{0986}\u{09B0}\u{0993} \u{09AA}\u{09DC}\u{09C1}\u{09A8}:</strong> <a href=\"/news/abc\">Title</a></p></blockquote>");
+
+        $this->assertStringContainsString('related-inline__link', $html);
+    }
+
     public function testPlainTextBodiesBecomeParagraphs(): void
     {
         // Automation articles are plain text with blank lines; printed raw they collapsed

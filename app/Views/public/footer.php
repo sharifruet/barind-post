@@ -3,7 +3,7 @@ $footerCategories = array_slice(menu_categories($categories ?? []), 0, 8);
 $publisher        = config('SiteInfo');
 ?>
 <footer class="site-footer">
-    <div class="container">
+    <div class="container" data-nosnippet>
         <div class="row g-4">
             <div class="col-lg-5 col-md-12">
                 <div class="site-footer__brand">বারিন্দ পোস্ট</div>

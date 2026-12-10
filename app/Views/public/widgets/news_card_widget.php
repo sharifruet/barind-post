@@ -56,7 +56,8 @@ if ($isTextFirst && $showLead) {
 
     <div class="story__body">
         <?php if ($kicker !== ''): ?>
-            <span class="kicker" style="color: <?= esc($news['kicker_color'] ?? '#c8102e', 'attr') ?>;"><?= esc($kicker, 'raw') ?></span>
+            <?php $tone = kicker_tone($kicker); ?>
+            <span class="kicker<?= $tone !== '' ? ' kicker--' . $tone : '' ?>"><?= esc($kicker, 'raw') ?></span>
         <?php endif; ?>
 
         <h3 class="story__title">

@@ -1,5 +1,6 @@
 <?php
 $title = 'RSS Feed - বারিন্দ পোস্ট';
+$meta_description = 'বারিন্দ পোস্টের (Barind Post) সর্বশেষ সংবাদ ও বিভাগভিত্তিক খবর RSS ফিডের মাধ্যমে পেতে ফিডের ঠিকানা ও ব্যবহারের নিয়ম।';
 ?>
 
 <?= $this->extend('public/layout') ?>

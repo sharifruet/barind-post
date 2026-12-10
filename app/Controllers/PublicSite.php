@@ -22,12 +22,15 @@ class PublicSite extends Controller
         $newsModel = new NewsModel();
         $categoryModel = new CategoryModel();
         
-        // Get featured news
+        // Editor's picks: the lead and the top stories (see front_page_slots()).
         $featuredNews = $newsModel->getFeaturedNews(6);
-        
-        // Get latest news (excluding featured)
-        $latestNews = $newsModel->getLatestNews(25);
-        
+
+        // Every published story, newest first — the wire lists them all, featured included.
+        $latestNews = $newsModel->getPublishedWithKicker(40);
+
+        // The Spotlight slot's photo story, when there is one (rare: most stories have no image).
+        $photoStory = $newsModel->getLatestWithImage(48);
+
         // Get most read news from last 3 days
         $mostReadNews = $newsModel->getMostReadNews(3, 10);
         
@@ -70,6 +73,7 @@ class PublicSite extends Controller
         return view('public/home', [
             'featuredNews' => $featuredNews,
             'latestNews' => $latestNews,
+            'photoStory' => $photoStory,
             'mostReadNews' => $mostReadNews,
             'categoryNews' => $categoryNews,
             'categories' => $categories,
@@ -89,7 +93,9 @@ class PublicSite extends Controller
         }
         $news = $newsModel->getNewsByCategory($category['id'], 20);
 
-        // Set meta tags for the section
+        // Set meta tags for the section. The Latin brand + domain are in the description so a
+        // "barindpost" search matches it instead of the footer email (see home.php).
+        $sectionDescription = $category['name'] . ' — বারিন্দ পোস্টের (Barind Post, barindpost.com) সর্বশেষ ' . $category['name'] . ' বিষয়ক খবর, রাজশাহী ও বরেন্দ্র অঞ্চল থেকে সারা দেশের।';
         $data = [
             'category' => $category,
             'news' => $news,
@@ -97,13 +103,13 @@ class PublicSite extends Controller
             // Thin sections are left out of the menus and the sitemap; keep them out of the index too.
             'robots' => category_has_enough_content($category) ? 'index, follow' : 'noindex, follow',
             'title' => $category['name'] . ' - বারিন্দ পোস্ট',
-            'meta_description' => $category['name'] . ' বিভাগের সর্বশেষ সংবাদ। বারিন্দ পোস্টে প্রকাশিত ' . $category['name'] . ' সম্পর্কিত সব খবর জানুন।',
+            'meta_description' => $sectionDescription,
             'meta_keywords' => 'বারিন্দ পোস্ট, ' . $category['name'] . ', রাজশাহী সংবাদ, বাংলাদেশ সংবাদ',
             'og_title' => $category['name'] . ' - বারিন্দ পোস্ট',
-            'og_description' => $category['name'] . ' বিভাগের সর্বশেষ সংবাদ। বারিন্দ পোস্টে প্রকাশিত ' . $category['name'] . ' সম্পর্কিত সব খবর জানুন।',
+            'og_description' => $sectionDescription,
             'og_type' => 'website',
             'twitter_title' => $category['name'] . ' - বারিন্দ পোস্ট',
-            'twitter_description' => $category['name'] . ' বিভাগের সর্বশেষ সংবাদ। বারিন্দ পোস্টে প্রকাশিত ' . $category['name'] . ' সম্পর্কিত সব খবর জানুন।'
+            'twitter_description' => $sectionDescription
         ];
         
         return view('public/section', $data);

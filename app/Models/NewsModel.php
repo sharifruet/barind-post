@@ -416,6 +416,28 @@ class NewsModel extends Model
     /**
      * Get featured news with kicker information
      */
+    /**
+     * Newest published story with a photo from the last $hours — the front page's
+     * Spotlight slot. Null when there is none, which is the usual case: almost every
+     * story arrives without an image, and the slot then falls back to a text card.
+     */
+    public function getLatestWithImage(int $hours = 48): ?array
+    {
+        $row = \Config\Database::connect()->table('news n')
+            ->select('n.*, k.text as kicker, k.color as kicker_color')
+            ->join('kickers k', 'n.kicker_id = k.id', 'left')
+            ->where('n.status', 'published')
+            ->where('n.image_url IS NOT NULL')
+            ->where('n.image_url !=', '')
+            ->where('n.published_at >=', date('Y-m-d H:i:s', time() - $hours * 3600))
+            ->orderBy('n.published_at', 'DESC')
+            ->limit(1)
+            ->get()
+            ->getRowArray();
+
+        return $row ?: null;
+    }
+
     public function getFeaturedWithKicker($limit = 7)
     {
         $db = \Config\Database::connect();
