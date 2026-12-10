@@ -1167,15 +1167,15 @@ address.site-footer__blurb a:hover { color: var(--accent); }
 .fp-wire__all { display: none; margin-top: 0.6rem; padding: 0.5rem 0; border: 0; background: none; font-weight: 600; color: var(--accent); }
 
 .wire { list-style: none; margin: 0; padding: 0; }
-.wire__hour { padding: 0.75rem 0 0.25rem; border-bottom: 1px solid var(--rule); font-size: 0.8rem; font-weight: 600; color: var(--ink-4); }
+/* Time and section share the first line; the headline runs the full width under them. */
 .wire__row {
-    display: grid; grid-template-columns: 3.1em minmax(0, 1fr); gap: 0.5rem;
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem;
     padding: 0.55rem 0; border-bottom: 1px solid var(--rule);
     font-size: 0.94rem; line-height: 1.5;
 }
-.wire__row time { font-size: 0.8rem; color: var(--ink-4); padding-top: 0.1em; }
+.wire__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; margin: 0 0 0.1rem; font-size: 0.78rem; line-height: 1.4; color: var(--ink-4); }
+.wire__meta time { white-space: nowrap; }
 .wire__row.is-fresh time { color: var(--brk-ink); font-weight: 700; }
-.wire__sec { display: block; font-size: 0.78rem; color: var(--ink-4); line-height: 1.4; }
 .wire__row a { font-weight: 500; color: var(--ink); }
 .wire__row a:hover { color: var(--accent); }
 
@@ -1230,7 +1230,7 @@ address.site-footer__blurb a:hover { color: var(--accent); }
 .fc--lead .fc__media { margin-bottom: 1rem; }
 .thumb { flex: none; width: 56px; margin: 0; align-self: start; }
 .thumb img { aspect-ratio: 1 / 1; width: 100%; object-fit: cover; display: block; }
-.wire__row.has-thumb { grid-template-columns: 3.1em minmax(0, 1fr) 56px; }
+.wire__row.has-thumb { grid-template-columns: minmax(0, 1fr) 56px; }
 .fp-brief li.has-thumb, .hl li.has-thumb { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 0.75rem; align-items: start; }
 .fp-brief li.has-thumb .thumb, .hl li.has-thumb .thumb { width: 64px; }
 
@@ -1264,7 +1264,7 @@ address.site-footer__blurb a:hover { color: var(--accent); }
     .fp-main { padding: 0 1.4rem 0 0; }
     .fp-wire { border-right: 0; padding: 1.4rem 1.4rem 0 0; }
     .fp-wire__in { position: static; max-height: none; overflow: visible; }
-    .fp-wire:not(.is-open) .wire > li:nth-child(n+10) { display: none; }
+    .fp-wire:not(.is-open) .wire > li:nth-child(n+9) { display: none; }
     .fp-wire__all { display: block; }
 }
 

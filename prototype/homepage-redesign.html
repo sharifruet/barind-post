@@ -86,10 +86,10 @@ img{max-width:100%;display:block}
 .mh small{font-weight:500;font-size:13px;color:var(--meta)}
 .wl{list-style:none;margin:0;padding:0}
 .wh{font-size:13px;font-weight:600;color:var(--meta);padding:12px 0 4px;border-bottom:1px solid var(--rule)}
-.w{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.5}
-.w time{color:var(--meta);font-size:13px;padding-top:1px}
+.w{display:block;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.5}
+.w time{color:var(--meta);font-size:12.5px;margin-right:10px}
 .w.new time{color:var(--brk-ink);font-weight:700}
-.w .sec{display:block;font-size:12.5px;color:var(--meta);line-height:1.4}
+.w .wm{display:block;font-size:12.5px;color:var(--meta);line-height:1.4}
 .w a{font-weight:500}
 .w.fresh{animation:fresh 2.4s ease-out}
 @keyframes fresh{from{background:var(--accent-wash)}to{background:transparent}}
@@ -335,7 +335,7 @@ pre{background:var(--well);padding:14px 16px;overflow-x:auto;font:13px/1.55 ui-m
 
   <h2>Blueprint</h2>
   <ul>
-    <li><b>Three zones, three speeds.</b> The Wire (left, 3/12) lists every story in time order, grouped by hour, for people checking what's new. The centre (6/12) holds editorial judgement: one lead story and four top stories. The rail (3/12) holds data and rankings: most read, data cards, desk volume.</li>
+    <li><b>Three zones, three speeds.</b> The Wire (left, 3/12) lists every story newest first, without hour headings, for people checking what's new. The centre (6/12) holds editorial judgement: one lead story and four top stories. The rail (3/12) holds data and rankings: most read, data cards, desk volume.</li>
     <li><b>The lead is chosen for news value, not for having a photo.</b> Today's <code>home.php</code> promotes the newest story with an image into the lead. After the redesign, photos only ever go to the Spotlight slot, which falls back to a long-read text card of the same height.</li>
     <li><b>Text-native blocks set the rhythm.</b> Below the fold the page alternates By the Numbers, Spotlight + Quote, In Brief and section bands, so the eye gets a change of texture every screen without pictures.</li>
     <li><b>One card anatomy at every tier.</b> Kicker, section and time; serif headline; one-sentence standfirst (<code>subtitle</code>); "at a glance" key points (<code>lead_text</code>). A tier decides how much of that it shows, not a different structure.</li>
@@ -487,11 +487,10 @@ const L=M[LEAD];
 $('#lead').innerHTML=`<article class="lead">${meta(L)}<h2><a href="${U(L)}">${esc(L.h)}</a></h2><p class="sub">${esc(L.d)}</p>${pts(L,3)}<p class="why"><strong>কেন গুরুত্বপূর্ণ</strong>${esc(WHY)}</p></article>`;
 $('#top').innerHTML=TOP.map(id=>card(M[id],2)).join('');
 
-const dp=h=>h<5?'রাত':h<6?'ভোর':h<12?'সকাল':h<16?'দুপুর':h<18?'বিকেল':h<20?'সন্ধ্যা':'রাত';
 let held=true;
-const drawWire=fresh=>{const list=S.filter(s=>!(held&&HELD.includes(s.id)));let last=-1,out='';
-  for(const s of list){const h=+s.t.split(':')[0];if(h!==last){out+=`<li class="wh">${dp(h)} ${bn(h%12||12)}টা</li>`;last=h}
-    out+=`<li class="w${isNew(s)?' new':''}${fresh&&HELD.includes(s.id)?' fresh':''}"><time>${bn(s.t)}</time><div><span class="sec">${esc(s.c)}</span><a href="${U(s)}">${esc(s.h)}</a></div></li>`}
+const drawWire=fresh=>{const list=S.filter(s=>!(held&&HELD.includes(s.id)));let out='';
+  for(const s of list){
+    out+=`<li class="w${isNew(s)?' new':''}${fresh&&HELD.includes(s.id)?' fresh':''}"><span class="wm"><time>${bn(s.t)}</time>${esc(s.c)}</span><a href="${U(s)}">${esc(s.h)}</a></li>`}
   $('#wl').innerHTML=out;$('#w-count').textContent=`আজ ${bn(list.length)}টি খবর`};
 drawWire(false);
 const pill=$('#newpill');

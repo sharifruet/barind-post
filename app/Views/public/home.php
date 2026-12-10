@@ -54,7 +54,7 @@ $customScripts = '<script type="application/ld+json">'
     . '</script>';
 
 // ---------------------------------------------------------------------------
-// Text-first front page. Three zones on desktop: the wire (every story by time),
+// Text-first front page. Three zones on desktop: the wire (every story, newest first),
 // the editor's lead + top stories, and a rail of rankings and data. Slots are
 // filled by front_page_slots() (front_page_helper.php) so no story repeats and
 // no slot depends on a photo existing. Design: prototype/homepage-redesign.html.
@@ -64,7 +64,6 @@ $latest   = $latestNews ?? [];
 $slots    = front_page_slots($featuredNews ?? [], $latest, $photoStories ?? []);
 $used     = $slots['used'];
 
-$wire   = wire_groups($latest);
 $now    = new DateTimeImmutable('now');
 $briefs = brief_groups($latest, $catIndex, $used);
 foreach ($briefs as $group) {
@@ -101,20 +100,20 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
             <div class="fp-wire__in">
                 <p class="mod-head" id="fpWireHead">সর্বশেষ সব খবর <small><?= esc(bn_number(count($latest))) ?>টি</small></p>
                 <ul class="wire">
-                    <?php foreach ($wire as $group): ?>
-                        <li class="wire__hour"><?= esc($group['label']) ?></li>
-                        <?php foreach ($group['items'] as $item): ?>
-                            <li class="wire__row<?= is_fresh_story($item, $now) ? ' is-fresh' : '' ?><?= empty($item['image_url']) ? '' : ' has-thumb' ?>">
-                                <time datetime="<?= esc($item['published_at'], 'attr') ?>"><?= esc(wire_time($item['published_at'])) ?></time>
-                                <div>
+                    <?php foreach ($latest as $item): ?>
+                        <?php $dayLabel = wire_day_label($item['published_at'], $now); ?>
+                        <li class="wire__row<?= is_fresh_story($item, $now) ? ' is-fresh' : '' ?><?= empty($item['image_url']) ? '' : ' has-thumb' ?>">
+                            <div>
+                                <p class="wire__meta">
+                                    <time datetime="<?= esc($item['published_at'], 'attr') ?>"><?= $dayLabel !== '' ? esc($dayLabel) . ' ' : '' ?><?= esc(wire_time($item['published_at'])) ?></time>
                                     <?php if (isset($catIndex[(int) $item['category_id']])): ?>
                                         <span class="wire__sec"><?= esc($catIndex[(int) $item['category_id']]['name']) ?></span>
                                     <?php endif; ?>
-                                    <a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a>
-                                </div>
-                                <?= view('public/widgets/thumb', ['news' => $item]) ?>
-                            </li>
-                        <?php endforeach; ?>
+                                </p>
+                                <a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a>
+                            </div>
+                            <?= view('public/widgets/thumb', ['news' => $item]) ?>
+                        </li>
                     <?php endforeach; ?>
                 </ul>
                 <button type="button" class="fp-wire__all" data-wire-toggle aria-expanded="false">সব খবর দেখুন</button>

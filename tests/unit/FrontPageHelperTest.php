@@ -91,17 +91,6 @@ final class FrontPageHelperTest extends CIUnitTestCase
         $this->assertSame(2, $slots['spotlight']['id']);
     }
 
-    public function testDaypartLabels(): void
-    {
-        $this->assertSame('রাত ১টা', daypart_label(1));
-        $this->assertSame('ভোর ৫টা', daypart_label(5));
-        $this->assertSame('সকাল ১১টা', daypart_label(11));
-        $this->assertSame('দুপুর ১২টা', daypart_label(12));
-        $this->assertSame('বিকেল ৪টা', daypart_label(16));
-        $this->assertSame('সন্ধ্যা ৬টা', daypart_label(18));
-        $this->assertSame('রাত ১২টা', daypart_label(0));
-    }
-
     public function testWireTimeIsTwelveHourInBanglaDigits(): void
     {
         $this->assertSame('১১:০৯', wire_time('2026-12-10 11:09:59'));
@@ -109,18 +98,13 @@ final class FrontPageHelperTest extends CIUnitTestCase
         $this->assertSame('', wire_time(null));
     }
 
-    public function testWireGroupsByHourAndLabelsYesterday(): void
+    public function testWireDayLabelMarksOnlyEarlierDays(): void
     {
-        $now    = new DateTimeImmutable('2026-12-10 11:16:00');
-        $groups = wire_groups([
-            self::story(1, ['published_at' => '2026-12-10 11:09:00']),
-            self::story(2, ['published_at' => '2026-12-10 11:01:00']),
-            self::story(3, ['published_at' => '2026-12-10 09:08:00']),
-            self::story(4, ['published_at' => '2026-12-09 23:40:00']),
-        ], $now);
-
-        $this->assertSame(['সকাল ১১টা', 'সকাল ৯টা', 'গতকাল রাত ১১টা'], array_column($groups, 'label'));
-        $this->assertSame([1, 2], array_column($groups[0]['items'], 'id'));
+        $now = new DateTimeImmutable('2026-12-10 11:16:00');
+        $this->assertSame('', wire_day_label('2026-12-10 00:05:00', $now));
+        $this->assertSame('গতকাল', wire_day_label('2026-12-09 23:40:00', $now));
+        $this->assertSame(format_bangla_date('2026-12-07 19:00:00'), wire_day_label('2026-12-07 19:00:00', $now));
+        $this->assertSame('', wire_day_label(null, $now));
     }
 
     public function testFreshnessWindow(): void

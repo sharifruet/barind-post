@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Front-page arithmetic: which story goes in which slot, how the wire is grouped
- * by hour, and the small labels the text-first layout needs. Pure functions over
+ * Front-page arithmetic: which story goes in which slot, and the small labels the
+ * text-first layout needs (wire times, day markers, kicker colours). Pure functions over
  * news rows, so the rules are unit-tested without a database
  * (tests/unit/FrontPageHelperTest.php).
  *
@@ -94,26 +94,8 @@ if (! function_exists('front_page_slots')) {
     }
 }
 
-if (! function_exists('daypart_label')) {
-    /** "সকাল ১১টা", "রাত ২টা" — the hour headings in the wire. */
-    function daypart_label(int $hour): string
-    {
-        $part = match (true) {
-            $hour < 4  => 'রাত',
-            $hour < 6  => 'ভোর',
-            $hour < 12 => 'সকাল',
-            $hour < 16 => 'দুপুর',
-            $hour < 18 => 'বিকেল',
-            $hour < 20 => 'সন্ধ্যা',
-            default    => 'রাত',
-        };
-
-        return $part . ' ' . bn_number($hour % 12 ?: 12) . 'টা';
-    }
-}
-
 if (! function_exists('wire_time')) {
-    /** Clock time in Bangla digits, 12-hour ("১১:০৯"); the daypart lives in the group heading. */
+    /** Clock time in Bangla digits, 12-hour ("১১:০৯"). */
     function wire_time(?string $datetime): string
     {
         if ($datetime === null || $datetime === '') {
@@ -138,38 +120,26 @@ if (! function_exists('is_fresh_story')) {
     }
 }
 
-if (! function_exists('wire_groups')) {
+if (! function_exists('wire_day_label')) {
     /**
-     * Group stories (newest first) by calendar hour for the wire.
-     *
-     * @return list<array{label: string, items: list<array>}>
+     * Day marker shown before the time in the wire: '' for today, "গতকাল" for
+     * yesterday, else the Bangla date. The wire has no hour headings, so without
+     * this an evening story from yesterday would read as today's.
      */
-    function wire_groups(array $stories, ?DateTimeInterface $now = null): array
+    function wire_day_label(?string $datetime, ?DateTimeInterface $now = null): string
     {
+        if ($datetime === null || $datetime === '') {
+            return '';
+        }
         $now ??= new DateTimeImmutable('now');
-        $today     = $now->format('Y-m-d');
+        $day       = (new DateTimeImmutable($datetime))->format('Y-m-d');
         $yesterday = (new DateTimeImmutable($now->format('Y-m-d')))->modify('-1 day')->format('Y-m-d');
 
-        $groups = [];
-        foreach ($stories as $row) {
-            if (empty($row['published_at'])) {
-                continue;
-            }
-            $at  = new DateTimeImmutable($row['published_at']);
-            $key = $at->format('Y-m-d H');
-            if (! isset($groups[$key])) {
-                $day = $at->format('Y-m-d');
-                $prefix = match (true) {
-                    $day === $today     => '',
-                    $day === $yesterday => 'গতকাল ',
-                    default             => format_bangla_date($row['published_at']) . ', ',
-                };
-                $groups[$key] = ['label' => $prefix . daypart_label((int) $at->format('G')), 'items' => []];
-            }
-            $groups[$key]['items'][] = $row;
-        }
-
-        return array_values($groups);
+        return match ($day) {
+            $now->format('Y-m-d') => '',
+            $yesterday            => 'গতকাল',
+            default               => format_bangla_date($datetime),
+        };
     }
 }
 
