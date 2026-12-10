@@ -141,7 +141,7 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
                     <p class="mod-head">সর্বাধিক পঠিত</p>
                     <ol class="rank-list">
                         <?php foreach (array_slice($mostReadNews, 0, 5) as $item): ?>
-                            <li><a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a><?= view('public/widgets/thumb', ['news' => $item]) ?></li>
+                            <li><a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a></li>
                         <?php endforeach; ?>
                     </ol>
                 </div>
@@ -183,7 +183,7 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
                         <img src="<?= esc(get_image_url($sp['image_url']), 'attr') ?>" alt="<?= esc($sp['image_alt_text'] ?? $sp['title'], 'attr') ?>" loading="lazy">
                     </a>
                     <div>
-                        <p class="fc__meta"><span class="kicker">ছবির খবর</span>
+                        <p class="fc__meta"><?php if (! empty($sp['kicker'])): ?><?php $tone = kicker_tone($sp['kicker']); ?><span class="kicker<?= $tone !== '' ? ' kicker--' . $tone : '' ?>"><?= esc($sp['kicker']) ?></span><?php endif; ?>
                             <?php if (isset($catIndex[(int) $sp['category_id']])): ?><span class="fc__sec"><?= esc($catIndex[(int) $sp['category_id']]['name']) ?></span><?php endif; ?>
                             <time datetime="<?= esc($sp['published_at'], 'attr') ?>"><?= esc(wire_time($sp['published_at'])) ?></time></p>
                         <h2 class="fc__title"><a href="<?= esc($url($sp), 'attr') ?>"><?= esc($sp['title']) ?></a></h2>

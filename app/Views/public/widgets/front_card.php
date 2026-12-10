@@ -1,7 +1,7 @@
 <?php
 /**
  * Front-page card: the story's photo when it has one, then kicker · section · time,
- * serif headline, standfirst, then the key points ("এক নজরে") with any beyond $points behind a toggle
+ * serif headline, standfirst, then the key points (no "এক নজরে" label on cards; the article page has it) with any beyond $points behind a toggle
  * (public/assets/js/site.js). Used for the lead, top stories, the long-read
  * Spotlight and the section bands on home.php.
  *
@@ -58,7 +58,6 @@ $tag      = $tier === 'lead' ? 'h2' : 'h3';
 
     <?php if ($allPts !== []): ?>
         <div class="kp">
-            <p class="kp__head">এক নজরে</p>
             <ul class="kp__list">
                 <?php foreach ($allPts as $i => $point): ?>
                     <li<?= $i >= $points ? ' class="kp__more-item" hidden' : '' ?>><?= esc($point) ?></li>

@@ -466,7 +466,7 @@ const isNew=s=>mins(NOW)-mins(s.t)<=15;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 const pts=(s,show,cls)=>{const p=s.p||[];if(!p.length)return '';const more=p.length-show;
-  return `<div class="kp ${cls||''}"><p class="kp-h">এক নজরে</p><ul>${p.map((x,i)=>`<li${i>=show?' class="x" hidden':''}>${esc(x)}</li>`).join('')}</ul>${more>0?`<button class="kp-more" type="button" aria-expanded="false" data-l="আরও ${bn(more)}টি পয়েন্ট">আরও ${bn(more)}টি পয়েন্ট</button>`:''}</div>`};
+  return `<div class="kp ${cls||''}"><ul>${p.map((x,i)=>`<li${i>=show?' class="x" hidden':''}>${esc(x)}</li>`).join('')}</ul>${more>0?`<button class="kp-more" type="button" aria-expanded="false" data-l="আরও ${bn(more)}টি পয়েন্ট">আরও ${bn(more)}টি পয়েন্ট</button>`:''}</div>`};
 const meta=s=>`<p class="meta">${s.k?`<span class="k ${s.k.c||''}">${esc(s.k.t)}</span>`:''}<span>${esc(s.c)}</span><time>${bn(s.t)}</time></p>`;
 const card=(s,n)=>`<article class="card">${meta(s)}<h3><a href="${U(s)}">${esc(s.h)}</a></h3>${s.d?`<p class="sub">${esc(s.d)}</p>`:''}${n?pts(s,n):''}</article>`;
 const row=s=>`<li><time>${bn(s.t)}</time><a href="${U(s)}">${esc(s.h)}</a></li>`;
@@ -519,7 +519,7 @@ $('#nums').innerHTML=NUMS.map(([v,l,id])=>`<div class="num"><b>${v}</b><p>${esc(
 const photoOn=()=>$('#t-photo').getAttribute('aria-pressed')==='true';
 const drawSpot=()=>{const F=M[6444];
   $('#spot').innerHTML=photoOn()
-  ?`<div class="photo"><figure><img src="${IMG}" alt="বাজারে সাজানো ইলিশ মাছ"><figcaption>ডেমো ছবি: সাইটের আর্কাইভ থেকে</figcaption></figure><div><p class="meta"><span class="k">ছবির গল্প</span><span>নমুনা স্লট</span></p><h3>আজকের ৪০টি খবরের একটিতেও ছবি নেই</h3><p class="sub">ছবিসহ খবর এলে সেটি এই জায়গায় বসবে, বাকি পাতার গঠন বদলাবে না। ছবি না থাকলে একই মাপে একটি দীর্ঘ পাঠের টেক্সট কার্ড আসে; ওপরের "Spotlight photo" বোতামে দুটোই দেখুন।</p></div></div>`
+  ?`<div class="photo"><figure><img src="${IMG}" alt="বাজারে সাজানো ইলিশ মাছ"><figcaption>ডেমো ছবি: সাইটের আর্কাইভ থেকে</figcaption></figure><div><p class="meta"><span>নমুনা স্লট</span></p><h3>আজকের ৪০টি খবরের একটিতেও ছবি নেই</h3><p class="sub">ছবিসহ খবর এলে সেটি এই জায়গায় বসবে, বাকি পাতার গঠন বদলাবে না। ছবি না থাকলে একই মাপে একটি দীর্ঘ পাঠের টেক্সট কার্ড আসে; ওপরের "Spotlight photo" বোতামে দুটোই দেখুন।</p></div></div>`
   :`<article class="long">${meta(F)}<h3><a href="${U(F)}">${esc(F.h)}</a></h3><p class="sub">${esc(F.d)}</p>${pts(F,3)}</article>`};
 drawSpot();
 $('#t-photo').addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');drawSpot()});
