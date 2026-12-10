@@ -1,7 +1,7 @@
 <?php
 /**
- * Text-first front-page card: kicker · section · time, serif headline, standfirst,
- * then the key points ("এক নজরে") with any beyond $points behind a toggle
+ * Front-page card: the story's photo when it has one, then kicker · section · time,
+ * serif headline, standfirst, then the key points ("এক নজরে") with any beyond $points behind a toggle
  * (public/assets/js/site.js). Used for the lead, top stories, the long-read
  * Spotlight and the section bands on home.php.
  *
@@ -30,13 +30,13 @@ if ($standfirst === '' && $allPts === []) {
     $standfirst = story_excerpt($news, $tier === 'lead' ? 40 : 26);
 }
 $hidden   = max(0, count($allPts) - $points);
-$hasImage = $tier === 'lead' && ! empty($news['image_url']);
+$hasImage = ! empty($news['image_url']);
 $tag      = $tier === 'lead' ? 'h2' : 'h3';
 ?>
-<article class="fc fc--<?= esc($tier, 'attr') ?>">
+<article class="fc fc--<?= esc($tier, 'attr') ?><?= $hasImage ? ' fc--photo' : '' ?>">
     <?php if ($hasImage): ?>
         <a class="fc__media story__media" href="<?= esc($url, 'attr') ?>" tabindex="-1" aria-hidden="true">
-            <img src="<?= esc(get_image_url($news['image_url']), 'attr') ?>" alt="<?= esc($news['image_alt_text'] ?? $news['title'] ?? '', 'attr') ?>">
+            <img src="<?= esc(get_image_url($news['image_url']), 'attr') ?>" alt="<?= esc($news['image_alt_text'] ?? $news['title'] ?? '', 'attr') ?>"<?= $tier === 'lead' ? '' : ' loading="lazy"' ?>>
         </a>
     <?php endif; ?>
 

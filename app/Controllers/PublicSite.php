@@ -28,8 +28,8 @@ class PublicSite extends Controller
         // Every published story, newest first — the wire lists them all, featured included.
         $latestNews = $newsModel->getPublishedWithKicker(40);
 
-        // The Spotlight slot's photo story, when there is one (rare: most stories have no image).
-        $photoStory = $newsModel->getLatestWithImage(48);
+        // Spotlight candidates: recent stories with a photo (rare: most stories have no image).
+        $photoStories = $newsModel->getRecentWithImages(48);
 
         // Get most read news from last 3 days
         $mostReadNews = $newsModel->getMostReadNews(3, 10);
@@ -73,7 +73,7 @@ class PublicSite extends Controller
         return view('public/home', [
             'featuredNews' => $featuredNews,
             'latestNews' => $latestNews,
-            'photoStory' => $photoStory,
+            'photoStories' => $photoStories,
             'mostReadNews' => $mostReadNews,
             'categoryNews' => $categoryNews,
             'categories' => $categories,

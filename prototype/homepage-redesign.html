@@ -12,12 +12,12 @@
 /* VOICE work: a newsroom front page, dense and calm, type carries the weight
    IDEA a wire-service front page: timestamped wire, ruled columns, one lead with its key points
    PICTURE the lead story and its "at a glance" box; the one photo slot is optional by design
-   COLOUR newsprint #FAF9F6, ink #111, hairline #E2E0D8, teal #0F5C63 accent, crimson only for breaking
+   COLOUR warm low-glare paper #F7F5F0 (light by default), soft ink #1C1C1A, hairline #E2E0D8, teal #0F5C63 accent, crimson only for breaking
    TYPE Noto Serif Bengali headlines + Noto Sans Bengali for everything else, Bangla digits
    LAYOUT laptop wire 3 | lead 6 | rail 3; 720px lead+rail with wire under lead; phone one column */
-:root{color-scheme:light dark;
---paper:light-dark(#FAF9F6,#121314);--well:light-dark(#F1EFE8,#1B1D20);--ink:light-dark(#111111,#ECEAE4);--ink2:light-dark(#3A3A36,#C8C5BD);--meta:light-dark(#5E6670,#9AA3AD);
---rule:light-dark(#E2E0D8,#2D3034);--rule-strong:light-dark(#111111,#ECEAE4);--accent:light-dark(#0F5C63,#6CC0C6);--accent-wash:light-dark(#E5EFEF,#16292B);
+:root{color-scheme:light;
+--paper:light-dark(#F7F5F0,#141516);--well:light-dark(#EFECE4,#1C1E21);--ink:light-dark(#1C1C1A,#ECEAE4);--ink2:light-dark(#3A3A36,#C8C5BD);--meta:light-dark(#5E6670,#9AA3AD);
+--rule:light-dark(#E2DED4,#2E3135);--rule-strong:light-dark(#1C1C1A,#ECEAE4);--accent:light-dark(#0F5C63,#6CC0C6);--accent-wash:light-dark(#E5EFEF,#16292B);
 --brk:light-dark(#B3122E,#8C1025);--brk-ink:light-dark(#B3122E,#FF7385);--dev:light-dark(#9A5B00,#F0B456);--on-brk:#ffffff;
 --serif:'Noto Serif Bengali','Tiro Bangla',Georgia,serif;--sans:'Noto Sans Bengali',system-ui,-apple-system,'Segoe UI',sans-serif;--latin:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 :root[data-theme=light]{color-scheme:light}
@@ -343,7 +343,7 @@ pre{background:var(--well);padding:14px 16px;overflow-x:auto;font:13px/1.55 ui-m
 
   <h2>Colour</h2>
   <div class="scroll"><table class="tbl"><thead><tr><th>Token</th><th>Light</th><th>Dark</th><th>Use</th></tr></thead><tbody id="tok"></tbody></table></div>
-  <p>Crimson appears only on breaking items and on the "new" time in the wire, so it always means urgent. Teal is the editorial voice: kickers, key-point bullets, data figures, links. Amber marks developing stories. All text pairs reach WCAG AA at the sizes used (meta slate on newsprint ≈ 5.6:1).</p>
+  <p>Every reader starts in the light theme, whatever their device is set to; dark mode is only ever their own choice (the moon button), remembered in the browser. The light ground is a warm off-white and the ink a soft near-black, which is easier on the eyes for long reading than pure white and black. Crimson appears only on breaking items and on the "new" time in the wire, so it always means urgent. Teal is the editorial voice: kickers, key-point bullets, data figures, links. Amber marks developing stories. All text pairs reach WCAG AA at the sizes used (meta slate on newsprint ≈ 5.6:1).</p>
 
   <h2>Type</h2>
   <div class="scroll"><table class="tbl"><thead><tr><th>Role</th><th>Face / weight</th><th>Size / line-height</th><th>Sample</th></tr></thead><tbody id="type"></tbody></table></div>
@@ -548,13 +548,13 @@ $('#s-prev').addEventListener('click',()=>go(i-1));$('#s-next').addEventListener
 $('#s-play').addEventListener('click',()=>{paused=!paused;setIcon();run()});
 setIcon();go(0);
 
-const T=[['--paper','#FAF9F6','#121314','Page ground (newsprint)'],['--well','#F1EFE8','#1B1D20','Key-points well, tracks'],['--ink','#111111','#ECEAE4','Headlines, body'],['--ink2','#3A3A36','#C8C5BD','Standfirst, list text'],['--meta','#5E6670','#9AA3AD','Times, sections, captions'],['--rule','#E2E0D8','#2D3034','1px hairlines'],['--rule-strong','#111111','#ECEAE4','Module/band top rules'],['--accent','#0F5C63','#6CC0C6','Kickers, bullets, data, links'],['--brk','#B3122E','#8C1025','Breaking bar ground'],['--brk-ink','#B3122E','#FF7385','Breaking text, "new" times'],['--dev','#9A5B00','#F0B456','Developing kicker']];
+const T=[['--paper','#F7F5F0','#141516','Page ground: warm, low-glare; light is the default'],['--well','#EFECE4','#1C1E21','Key-points well, tracks'],['--ink','#1C1C1A','#ECEAE4','Headlines, body'],['--ink2','#3A3A36','#C8C5BD','Standfirst, list text'],['--meta','#5E6670','#9AA3AD','Times, sections, captions'],['--rule','#E2DED4','#2E3135','1px hairlines'],['--rule-strong','#1C1C1A','#ECEAE4','Module/band top rules'],['--accent','#0F5C63','#6CC0C6','Kickers, bullets, data, links'],['--brk','#B3122E','#8C1025','Breaking bar ground'],['--brk-ink','#B3122E','#FF7385','Breaking text, "new" times'],['--dev','#9A5B00','#F0B456','Developing kicker']];
 $('#tok').innerHTML=T.map(([n,l,d,u])=>`<tr><td><code>${n}</code></td><td><span class="sw" style="background:${l}"></span><code>${l}</code></td><td><span class="sw" style="background:${d}"></span><code>${d}</code></td><td>${u}</td></tr>`).join('');
 const TY=[['Lead headline','Noto Serif Bengali 700','34 / 1.32 (26 on phone)','bns','গঙ্গা চুক্তির মেয়াদ শেষ হচ্ছে'],['Card headline','Noto Serif Bengali 700','20–21 / 1.42','bns','মালদ্বীপের প্রেসিডেন্ট আসছেন'],['Standfirst','Noto Sans Bengali 400','17.5 / 1.7 lead · 15 / 1.65 card','bn','নয়াদিল্লি বলছে, নতুন চুক্তিতে বাস্তবতা বিবেচনায় নিতে হবে।'],['Key point','Noto Sans Bengali 400','15–16 / 1.6','bn','১৯৯৬ সালের ৩০ বছর মেয়াদি চুক্তি'],['Wire row','Noto Sans Bengali 500','15 / 1.5','bn','ময়মনসিংহে ট্রাকের ধাক্কায় দম্পতি নিহত'],['Kicker / meta','Noto Sans Bengali 700 / 400','13 / 1.5','bn','চলমান · জাতীয় · ০৯:০৮'],['Data figure','Noto Serif Bengali 700','42 / 1.15','bns','১০.৮৮%']];
 $('#type').innerHTML=TY.map(([r,f,z,c,x])=>`<tr><td>${r}</td><td>${f}</td><td style="white-space:nowrap">${z}</td><td class="${c}" style="font-size:16px">${x}</td></tr>`).join('');
 
 const th=$('#theme');
-const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const dark=()=>document.documentElement.dataset.theme==='dark';
 const st=store.get('bp-theme');if(st)document.documentElement.dataset.theme=st;
 th.addEventListener('click',()=>{const t=dark()?'light':'dark';document.documentElement.dataset.theme=t;store.set('bp-theme',t)});
 

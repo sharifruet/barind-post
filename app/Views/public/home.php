@@ -61,7 +61,7 @@ $customScripts = '<script type="application/ld+json">'
 // ---------------------------------------------------------------------------
 $catIndex = category_index($categories ?? []);
 $latest   = $latestNews ?? [];
-$slots    = front_page_slots($featuredNews ?? [], $latest, $photoStory ?? null);
+$slots    = front_page_slots($featuredNews ?? [], $latest, $photoStories ?? []);
 $used     = $slots['used'];
 
 $wire   = wire_groups($latest);
@@ -104,7 +104,7 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
                     <?php foreach ($wire as $group): ?>
                         <li class="wire__hour"><?= esc($group['label']) ?></li>
                         <?php foreach ($group['items'] as $item): ?>
-                            <li class="wire__row<?= is_fresh_story($item, $now) ? ' is-fresh' : '' ?>">
+                            <li class="wire__row<?= is_fresh_story($item, $now) ? ' is-fresh' : '' ?><?= empty($item['image_url']) ? '' : ' has-thumb' ?>">
                                 <time datetime="<?= esc($item['published_at'], 'attr') ?>"><?= esc(wire_time($item['published_at'])) ?></time>
                                 <div>
                                     <?php if (isset($catIndex[(int) $item['category_id']])): ?>
@@ -112,6 +112,7 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
                                     <?php endif; ?>
                                     <a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a>
                                 </div>
+                                <?= view('public/widgets/thumb', ['news' => $item]) ?>
                             </li>
                         <?php endforeach; ?>
                     <?php endforeach; ?>
@@ -140,7 +141,7 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
                     <p class="mod-head">সর্বাধিক পঠিত</p>
                     <ol class="rank-list">
                         <?php foreach (array_slice($mostReadNews, 0, 5) as $item): ?>
-                            <li><a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a></li>
+                            <li><a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a><?= view('public/widgets/thumb', ['news' => $item]) ?></li>
                         <?php endforeach; ?>
                     </ol>
                 </div>
@@ -205,7 +206,7 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
                         <h3><a href="/section/<?= esc($group['category']['slug'], 'attr') ?>"><?= esc($group['category']['name']) ?></a></h3>
                         <ul>
                             <?php foreach ($group['items'] as $item): ?>
-                                <li><time datetime="<?= esc($item['published_at'], 'attr') ?>"><?= esc(wire_time($item['published_at'])) ?></time><a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a></li>
+                                <li<?= empty($item['image_url']) ? '' : ' class="has-thumb"' ?>><div><time datetime="<?= esc($item['published_at'], 'attr') ?>"><?= esc(wire_time($item['published_at'])) ?></time><a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a></div><?= view('public/widgets/thumb', ['news' => $item]) ?></li>
                             <?php endforeach; ?>
                         </ul>
                     </div>
@@ -226,7 +227,7 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
                     <?php if ($band['rows'] !== []): ?>
                         <ul class="hl">
                             <?php foreach ($band['rows'] as $item): ?>
-                                <li><time datetime="<?= esc($item['published_at'], 'attr') ?>"><?= esc(wire_time($item['published_at'])) ?></time><a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a></li>
+                                <li<?= empty($item['image_url']) ? '' : ' class="has-thumb"' ?>><div><time datetime="<?= esc($item['published_at'], 'attr') ?>"><?= esc(wire_time($item['published_at'])) ?></time><a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a></div><?= view('public/widgets/thumb', ['news' => $item]) ?></li>
                             <?php endforeach; ?>
                         </ul>
                     <?php endif; ?>

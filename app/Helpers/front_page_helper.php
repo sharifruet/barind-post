@@ -17,17 +17,18 @@ if (! function_exists('front_page_slots')) {
      * - lead: the newest featured story (the editor's pick), else the newest story.
      *   Never chosen for having a photo — 99% of stories have none.
      * - top: the next featured stories, topped up from the latest.
-     * - spotlight: the newest recent photo story if one exists and isn't already
-     *   used ('photo'); otherwise the longest of the recent stories that has a
-     *   standfirst or key points ('long'), so the slot never sits empty.
+     * - spotlight: the newest recent photo story not already used above ('photo');
+     *   otherwise the longest of the recent stories that has a standfirst or key
+     *   points ('long'), so the slot never sits empty. (Stories with a photo show
+     *   it wherever they appear; the Spotlight just gives one a bigger frame.)
      *
      * @param list<array> $featured editor-flagged stories, newest first
      * @param list<array> $latest   published stories, newest first
-     * @param array|null  $photo    newest recent story with an image, if any
+     * @param list<array> $photos   recent stories with an image, newest first
      *
      * @return array{lead: ?array, top: list<array>, spotlight: ?array, spotlightType: string, used: list<int>}
      */
-    function front_page_slots(array $featured, array $latest, ?array $photo = null, int $topCount = 4): array
+    function front_page_slots(array $featured, array $latest, array $photos = [], int $topCount = 4): array
     {
         $used = [];
         $take = static function (array $pool, int $n) use (&$used): array {
@@ -55,12 +56,16 @@ if (! function_exists('front_page_slots')) {
 
         $spotlight = null;
         $type      = '';
-        $photoId   = (int) ($photo['id'] ?? 0);
-        if ($photoId !== 0 && ! empty($photo['image_url']) && ! isset($used[$photoId])) {
-            $spotlight      = $photo;
-            $type           = 'photo';
-            $used[$photoId] = true;
-        } else {
+        foreach ($photos as $photo) {
+            $photoId = (int) ($photo['id'] ?? 0);
+            if ($photoId !== 0 && ! empty($photo['image_url']) && ! isset($used[$photoId])) {
+                $spotlight      = $photo;
+                $type           = 'photo';
+                $used[$photoId] = true;
+                break;
+            }
+        }
+        if ($spotlight === null) {
             foreach (array_slice($latest, 0, 20) as $row) {
                 $id = (int) ($row['id'] ?? 0);
                 if ($id === 0 || isset($used[$id])) {

@@ -58,11 +58,21 @@ final class FrontPageHelperTest extends CIUnitTestCase
     public function testSpotlightUsesThePhotoStoryWhenItIsFree(): void
     {
         $photo = self::story(20, ['image_url' => 'uploads/news/p.jpg']);
-        $slots = front_page_slots([self::story(1)], [self::story(1), self::story(2)], $photo);
+        $slots = front_page_slots([self::story(1)], [self::story(1), self::story(2)], [$photo]);
 
         $this->assertSame('photo', $slots['spotlightType']);
         $this->assertSame(20, $slots['spotlight']['id']);
         $this->assertContains(20, $slots['used']);
+    }
+
+    public function testSpotlightSkipsAPhotoStoryAlreadyShownAbove(): void
+    {
+        $lead   = self::story(1, ['image_url' => 'uploads/news/a.jpg']);
+        $second = self::story(7, ['image_url' => 'uploads/news/b.jpg']);
+        $slots  = front_page_slots([$lead], [$lead], [$lead, $second]);
+
+        $this->assertSame('photo', $slots['spotlightType']);
+        $this->assertSame(7, $slots['spotlight']['id']);
     }
 
     public function testSpotlightFallsBackToTheLongestUnusedTextStory(): void
@@ -75,7 +85,7 @@ final class FrontPageHelperTest extends CIUnitTestCase
         ];
         // The photo story is already the lead, so it can't fill the spotlight too.
         $photo = self::story(1, ['image_url' => 'uploads/news/p.jpg']);
-        $slots = front_page_slots([self::story(1)], $latest, $photo, 0);
+        $slots = front_page_slots([self::story(1)], $latest, [$photo], 0);
 
         $this->assertSame('long', $slots['spotlightType']);
         $this->assertSame(2, $slots['spotlight']['id']);
