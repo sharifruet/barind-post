@@ -713,5 +713,21 @@ a.pager__link:hover { background: var(--ink); border-color: var(--ink); color: #
 .pc__pager button.is-current { background: var(--ink); color: #fff; border-color: var(--ink); }
 .pc__pager button:disabled { opacity: 0.45; cursor: not-allowed; }
 .pc__pager span { align-self: center; font-size: 0.78rem; color: var(--ink-4); padding: 0 0.15rem; }
+.pc [hidden] { display: none !important; }
+.pc__speaker + .pc__speaker { margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); }
+.pc__speaker-row { display: flex; gap: 0.7rem; align-items: center; margin-top: 0.6rem; }
+.pc__face { flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: 50% 25%; border: 1px solid var(--rule); }
+.pc__face--empty { display: grid; place-items: center; color: var(--ink-4); background: var(--paper, #f6f5f0); }
+.pc__pill:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
+.pc__crop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 0.6rem; }
+.pc__picker { width: min(760px, 94vw); max-height: 84vh; border: 1px solid var(--rule); border-radius: var(--radius); padding: 1rem 1.1rem; background: var(--panel); color: inherit; }
+.pc__picker::backdrop { background: rgba(0, 0, 0, 0.45); }
+.pc__faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.7rem; }
+.pc__person { position: relative; }
+.pc__person-pick { width: 100%; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); color: inherit; padding: 0.4rem; text-align: center; font-size: 0.8rem; line-height: 1.35; }
+.pc__person-pick:hover { border-color: var(--ink); }
+.pc__person-pick img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 25%; border-radius: var(--radius); display: block; margin-bottom: 0.35rem; }
+.pc__person-pick small { display: block; color: var(--ink-4); font-size: 0.7rem; }
+.pc__person-del { position: absolute; top: 0.6rem; right: 0.6rem; border: 0; border-radius: 50%; width: 1.6rem; height: 1.6rem; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.75rem; }
 .pc__fb { margin-top: 1rem; }
 .pc__fb-link { word-break: break-all; }

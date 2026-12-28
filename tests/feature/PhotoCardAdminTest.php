@@ -61,6 +61,43 @@ final class PhotoCardAdminTest extends CIUnitTestCase
         $this->withSession($editor)->withHeaders(['Accept' => 'application/json'])->get('admin/photo-card-generator/articles')->assertStatus(403);
     }
 
+    public function testTheSavedPeopleListIsAdminOnly(): void
+    {
+        $this->withHeaders(['Accept' => 'application/json'])->get('admin/photo-card-generator/speakers')->assertStatus(401);
+
+        $editor = ['logged_in' => true, 'user_id' => 1, 'user_name' => 'E', 'user_role' => 'editor'];
+        $this->withSession($editor)->withHeaders(['Accept' => 'application/json'])->get('admin/photo-card-generator/speakers')->assertStatus(403);
+    }
+
+    public function testAPersonCannotBeSavedWithoutTheCsrfToken(): void
+    {
+        $session = ['logged_in' => true, 'user_id' => 1, 'user_name' => 'A', 'user_role' => 'admin'];
+
+        $this->expectException(SecurityException::class);
+        $this->withSession($session)->post('admin/photo-card-generator/speakers', ['name' => 'x']);
+    }
+
+    public function testDeletingAPersonIsPostOnly(): void
+    {
+        $session = ['logged_in' => true, 'user_id' => 1, 'user_name' => 'A', 'user_role' => 'admin'];
+
+        $this->expectException(PageNotFoundException::class);
+        $this->withSession($session)->get('admin/photo-card-generator/speakers/delete/1');
+    }
+
+    public function testAPersonsFieldsAreTrimmedAndClamped(): void
+    {
+        $this->assertSame(
+            ['name' => 'নমুনা নাম', 'title' => '', 'focal_x' => 100, 'focal_y' => 0, 'zoom' => 300],
+            AdminPhotoCards::speakerFields(['name' => "  নমুনা \n নাম ", 'focal_x' => '250', 'focal_y' => '-4', 'zoom' => '900']),
+        );
+        $this->assertSame(
+            ['name' => '', 'title' => '', 'focal_x' => 50, 'focal_y' => 25, 'zoom' => 100],
+            AdminPhotoCards::speakerFields([]),
+        );
+        $this->assertSame(150, mb_strlen(AdminPhotoCards::speakerFields(['name' => str_repeat('ক', 400)])['name']));
+    }
+
     public function testThePickerAlwaysHasAtLeastOnePage(): void
     {
         $this->assertSame(1, AdminPhotoCards::pageCount(0));

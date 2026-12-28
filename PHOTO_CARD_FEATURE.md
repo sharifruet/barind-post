@@ -26,7 +26,7 @@ admin page ──canvas (photo-card.js)──▶ PNG ──POST save──▶ pu
 | `public/assets/js/photo-card.js` | The renderer: `renderCard(ctx, spec)`, `FORMATS`, `TEMPLATES`, text fitting, cover-crop. Pure canvas 2D — runs unchanged in the browser and in Node (`@napi-rs/canvas`). |
 | `public/assets/js/photo-card-admin.js` | The admin page: article picker, controls, live preview, download, save. |
 | `app/Views/admin/photo_card_generator.php` | Markup, `@font-face` for the shipped fonts, JSON config for the script. |
-| `app/Controllers/AdminPhotoCards.php` | Lists articles; `save()` stores the PNG and optionally sets it as the article's share image; `postToFacebook()` posts it to the Facebook Page. |
+| `app/Controllers/AdminPhotoCards.php` | Lists articles; `save()` stores the PNG and optionally sets it as the article's share image; `speakers()`/`saveSpeaker()`/`deleteSpeaker()` manage the saved people; `postToFacebook()` posts it to the Facebook Page. |
 | `app/Config/Facebook.php` | Page ID and Page access token for posting (`facebook.*` in `.env`). |
 | `app/Libraries/PhotoCard.php` | GD fallback for `/og/{id}.png`: a 1200×630 brand card. Draws a Bangla headline only when `canShapeBengali()` says GD can. |
 | `app/Helpers/site_helper.php` | `og_image_url($news)` (saved card → photo → generated card: a card the editor saved as the share image beats the article photo), `photo_card_share_path($id)`. |
@@ -37,13 +37,46 @@ admin page ──canvas (photo-card.js)──▶ PNG ──POST save──▶ pu
 
 Templates: **Photo** (full-bleed photo under a dark gradient, section tag, serif headline,
 optional standfirst), **Headline** (paper or ink background, headline, standfirst, up to four
-key points — points that do not fit are dropped from the end, then the standfirst), **Quote**
-(large quotation mark, quote, attribution; optional photo backdrop). Any template can carry a
-red *ব্রেকিং নিউজ* band.
+key points — points that do not fit are dropped from the end, then the standfirst), **Photo + panel** (`panel`: photo
+above, centred headline on a colour panel, optional pill such as *বিস্তারিত কমেন্টে*), and the
+**Quote** cards (below). Words between `*stars*` in a headline or quote are drawn in a highlight colour. Any
+template except the plain *Quote* can carry a red *ব্রেকিং নিউজ* band.
+
+### Quote cards
+
+| Key | Card | People |
+|---|---|---|
+| `quote` | Plain quote with a small round photo; optional photo backdrop | 1 |
+| `block` | Tall photo, quote on a solid block shaped like a quotation mark | 1 |
+| `cutout` | Speaker on solid colour. Best with a background-free PNG; an ordinary photo fades into the colour | 1 |
+| `topline` | Full-width quote, speaker standing below on a slanted field; best for long quotes | 1 |
+| `shape` | Photo cropped to a quote-mark shape beside the quote | 1 |
+| `frame` | Rounded photo panel fading into colour, centred quote, name on a pill | 1 |
+| `counter` | A statement and the reply to it, split 50/50: `diagonal`, `sides`, `stacked` or `speech` (`SPLITS`); labels editable | 2 |
+| `remarks` | Up to four statements by one person | 1 |
+| `reactions` | One story, two or three people | 2–3 |
+
+Themes are dark, light and **red** (quote and panel cards; the default for the five large-photo quote cards).
+Each person has a quote, name, title and photo with its own crop and zoom. The photo is uploaded,
+taken from the article, or picked with *Choose photo*: **Quoted people** (saved from earlier quote
+cards) or **Site images**.
+
+- **Saved people**: exporting a card (download, save, post, share) keeps its new people in
+  `quote_speakers` with the photo in `public/uploads/speakers/` (git-ignored), unless *Keep new people*
+  is unticked. Correcting a name and exporting again updates the same entry. Editing the text of
+  someone picked from the list changes only that card. Without the table (see `DATABASE_UPDATES.md`)
+  the cards still work and only the list is missing.
+- **The counter card takes no side**: every divider is symmetric about the centre, so both halves have
+  the same area, and both quotes use one font size.
+- **Nobody is misquoted**: quotes start empty rather than from the standfirst, a card with a missing
+  quote or name cannot be exported, and a quote too long for the format raises a warning
+  (`renderCard()` returns the cut texts in `clipped`).
 
 Formats: link share 1200×630, square 1080×1080, portrait 1080×1350, story 1080×1920. The
 layout uses one design unit (`u = min(W, 1.25·H) / 1080`), and headlines auto-fit: the font
-shrinks until the text fits the allowed lines and height.
+shrinks until the text fits the allowed lines and height. Long names and titles take a second line
+before anything is cut, and a word wider than its line is split between letters, never inside a
+Bangla conjunct.
 
 Brand: colours and type follow `theme.css` (ink `#14140f`, accent `#c8102e`, Noto Serif
 Bengali headlines, Noto Sans Bengali text). Site name, URL and social handle come from

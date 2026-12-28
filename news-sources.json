@@ -263,7 +263,7 @@
 
   "blocked_sources": [
     { "id": "aljazeera", "name": "Al Jazeera", "homepage": "https://www.aljazeera.com/", "feed_url": "https://www.aljazeera.com/xml/rss/all.xml", "reason": "robots.txt disallows AI agents (anthropic-ai, ClaudeBot, Claude-Web). Do not read, even via search snippets.", "checked_on": "2026-10-22" },
-    { "id": "reuters", "name": "Reuters", "homepage": "https://www.reuters.com/", "reason": "Site returns 401 to automated requests. Reuters reporting may be used only as republished by allowed outlets (The Daily Star, Arab News, Prothom Alo).", "checked_on": "2026-10-22" },
+    { "id": "reuters", "name": "Reuters", "homepage": "https://www.reuters.com/", "reason": "Site returns 401 to automated requests. Reuters reporting may be used only as republished by allowed outlets (Arab News; The Daily Star and Prothom Alo only as a last resort, see enrichment_sources).", "checked_on": "2026-10-22" },
     { "id": "theguardian", "name": "The Guardian", "homepage": "https://www.theguardian.com/", "feed_url": "https://www.theguardian.com/world/rss", "reason": "The research tools refuse the domain ('not accessible to our user agent'); do not fetch another way. Translations of its investigations (e.g. in Naya Diganta) must not be rewritten either.", "checked_on": "2026-10-22" },
     { "id": "ap", "name": "Associated Press", "homepage": "https://apnews.com/", "reason": "robots.txt blocks AI agents; AP wire copy republished elsewhere is skipped too.", "checked_on": "2026-10-22" },
     { "id": "bbc", "name": "BBC", "homepage": "https://www.bbc.com/", "reason": "robots.txt blocks AI agents.", "checked_on": "2026-10-22" },
@@ -276,9 +276,6 @@
   "enrichment_sources": {
     "about": "Allowed outlets used to confirm and add facts; not scanned for new stories. feed_url is for looking up a story quickly.",
     "local": [
-      { "id": "prothomalo", "name_bn": "প্রথম আলো", "homepage": "https://www.prothomalo.com/", "feed_url": "https://www.prothomalo.com/feed", "feed_status": "live" },
-      { "id": "dailystar", "name_bn": "দ্য ডেইলি স্টার", "homepage": "https://www.thedailystar.net/", "feed_url": "https://www.thedailystar.net/rss.xml", "feed_status": "stale", "notes": "Reuters copy here is usable; check the credit line for AP." },
-      { "id": "dailystar-bangla", "name_bn": "দ্য ডেইলি স্টার বাংলা", "homepage": "https://bangla.thedailystar.net/", "feed_url": "https://bangla.thedailystar.net/rss.xml", "feed_status": "stale" },
       { "id": "ittefaq", "name_bn": "দৈনিক ইত্তেফাক", "homepage": "https://www.ittefaq.com.bd/", "feed_url": "https://www.ittefaq.com.bd/feed/", "feed_status": "live" },
       { "id": "samakal", "name_bn": "সমকাল", "homepage": "https://samakal.com/", "feed_url": "https://samakal.com/rss", "feed_status": "live" },
       { "id": "kalerkantho", "name_bn": "কালের কণ্ঠ", "homepage": "https://www.kalerkantho.com/", "feed_url": null, "feed_status": "none" },
@@ -286,6 +283,9 @@
       { "id": "banglatribune", "name_bn": "বাংলা ট্রিবিউন", "homepage": "https://www.banglatribune.com/", "feed_url": "https://www.banglatribune.com/feed/", "feed_status": "live" },
       { "id": "tbs", "name_bn": "দ্য বিজনেস স্ট্যান্ডার্ড", "homepage": "https://www.tbsnews.net/", "feed_url": "https://www.tbsnews.net/rss.xml", "feed_status": "stale" },
       { "id": "bss", "name_bn": "বাসস", "homepage": "https://www.bssnews.net/", "feed_url": null, "feed_status": "none" },
+      { "id": "prothomalo", "name_bn": "প্রথম আলো", "homepage": "https://www.prothomalo.com/", "feed_url": "https://www.prothomalo.com/feed", "feed_status": "live", "priority": "low", "notes": "LOW PRIORITY (editor's decision, 2026-12-28): the editor considers that it puts its own slant into coverage (anti-Islamic and India-biased, in the editor's view). Use only when no other allowed outlet has the event, and then take only checkable facts (names, numbers, times, places, direct quotes, official statements), never its framing, characterisations or analysis." },
+      { "id": "dailystar", "name_bn": "দ্য ডেইলি স্টার", "homepage": "https://www.thedailystar.net/", "feed_url": "https://www.thedailystar.net/rss.xml", "feed_status": "stale", "priority": "low", "notes": "LOW PRIORITY (editor's decision, 2026-12-28): the editor considers that it puts its own slant into coverage (anti-Islamic and India-biased, in the editor's view). Use only when no other allowed outlet has the event, and then take only checkable facts (names, numbers, times, places, direct quotes, official statements), never its framing, characterisations or analysis. Reuters copy here is usable; check the credit line for AP." },
+      { "id": "dailystar-bangla", "name_bn": "দ্য ডেইলি স্টার বাংলা", "homepage": "https://bangla.thedailystar.net/", "feed_url": "https://bangla.thedailystar.net/rss.xml", "feed_status": "stale", "priority": "low", "notes": "LOW PRIORITY (editor's decision, 2026-12-28): the editor considers that it puts its own slant into coverage (anti-Islamic and India-biased, in the editor's view). Use only when no other allowed outlet has the event, and then take only checkable facts (names, numbers, times, places, direct quotes, official statements), never its framing, characterisations or analysis." },
       { "id": "dghs", "name_bn": "স্বাস্থ্য অধিদপ্তর", "homepage": "https://dghs.gov.bd/", "notes": "Daily dengue figures; the official source for health numbers." }
     ],
     "international": [

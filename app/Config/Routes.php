@@ -33,6 +33,9 @@ $routes->post('/admin/news/toggle-breaking/(:num)', 'AdminNews::toggleBreakingNe
 $routes->get('/admin/photo-card-generator', 'AdminPhotoCards::photoCardGenerator', ['filter' => 'role:admin']);
 $routes->get('/admin/photo-card-generator/articles', 'AdminPhotoCards::articles', ['filter' => 'role:admin']); // JSON: one page (10) of the article picker
 $routes->post('/admin/photo-card-generator/save', 'AdminPhotoCards::save', ['filter' => 'role:admin']); // stores a browser-rendered card; share_image=1 makes it the article's og:image
+$routes->get('/admin/photo-card-generator/speakers', 'AdminPhotoCards::speakers', ['filter' => 'role:admin']); // JSON: people saved from earlier quote cards
+$routes->post('/admin/photo-card-generator/speakers', 'AdminPhotoCards::saveSpeaker', ['filter' => 'role:admin']); // photo + name + title; with id, corrects a saved person
+$routes->post('/admin/photo-card-generator/speakers/delete/(:num)', 'AdminPhotoCards::deleteSpeaker/$1', ['filter' => 'role:admin']);
 $routes->post('/admin/photo-card-generator/facebook', 'AdminPhotoCards::postToFacebook', ['filter' => 'role:admin']); // posts the card to the Facebook Page with message + article link
 
 // Add route for listing news images

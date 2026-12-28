@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\QuoteSpeakerModel;
+
 /**
  * Admin → Photo Cards: social cards for Facebook, Instagram and WhatsApp.
  *
@@ -36,6 +38,9 @@ class AdminPhotoCards extends BaseAdminController
             ],
             'fonts'    => array_combine(self::FONTS, array_map(static fn ($f) => asset_url('assets/fonts/' . $f), self::FONTS)),
             'saveUrl'  => site_url('admin/photo-card-generator/save'),
+            'speakersUrl' => site_url('admin/photo-card-generator/speakers'),
+            'speakersReady' => $this->speakersAvailable(),
+            'imagesUrl'   => site_url('image-upload/existing-images'),
             'facebook' => [
                 'url'        => site_url('admin/photo-card-generator/facebook'),
                 'configured' => config('Facebook')->isConfigured(),
@@ -265,6 +270,129 @@ class AdminPhotoCards extends BaseAdminController
         $message = trim(preg_replace("/\r\n?/", "\n", $message));
 
         return ltrim($message . "\n\nবিস্তারিত: " . $articleUrl);
+    }
+
+    /** Where the photos of quoted people live, relative to public/ (see asset_url()). */
+    private const SPEAKER_DIR = 'uploads/speakers/';
+
+    /**
+     * GET → {items, available}: the people saved from earlier quote cards, newest first.
+     * `available` is false until the quote_speakers table exists (production is migrated by
+     * hand); the cards work without it, only the reuse list is missing.
+     */
+    public function speakers()
+    {
+        if (! $this->speakersAvailable()) {
+            return $this->response->setJSON(['items' => [], 'available' => false]);
+        }
+        $rows = (new QuoteSpeakerModel())->orderBy('updated_at', 'DESC')->orderBy('id', 'DESC')->findAll(500);
+
+        return $this->response->setJSON(['items' => array_map(self::speakerItem(...), $rows), 'available' => true]);
+    }
+
+    /**
+     * POST name, title, focal_x, focal_y, zoom and either photo (JPEG or PNG, a new person) or
+     * id (corrects the text and crop of a saved one) → the person as in speakers().
+     */
+    public function saveSpeaker()
+    {
+        if (! $this->speakersAvailable()) {
+            return $this->response->setStatusCode(503)->setJSON(['error' => 'The quote_speakers table is missing: run the pending migration.']);
+        }
+
+        $data = self::speakerFields((array) $this->request->getPost());
+        if ($data['name'] === '') {
+            return $this->response->setStatusCode(422)->setJSON(['error' => 'The person needs a name.']);
+        }
+
+        $model = new QuoteSpeakerModel();
+        $id    = (int) $this->request->getPost('id');
+        if ($id > 0) {
+            if ($model->find($id) === null) {
+                return $this->response->setStatusCode(404)->setJSON(['error' => 'That person is no longer saved.']);
+            }
+            $model->update($id, $data);
+
+            return $this->response->setJSON(self::speakerItem($model->find($id)));
+        }
+
+        $file = $this->request->getFile('photo');
+        $type = $file !== null && $file->isValid() ? (@getimagesize($file->getTempName())[2] ?? null) : null;
+        $ext  = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png'][$type] ?? null;   // PNG: background-free cut-outs
+        if ($ext === null || $file->getSize() > 4 * 1024 * 1024) {
+            return $this->response->setStatusCode(422)->setJSON(['error' => 'The photo must be a JPEG or PNG of at most 4 MB.']);
+        }
+        $dir = ROOTPATH . 'public/' . self::SPEAKER_DIR;
+        if (! is_dir($dir) && ! mkdir($dir, 0755, true)) {
+            return $this->response->setStatusCode(500)->setJSON(['error' => 'Cannot create public/uploads/speakers.']);
+        }
+        $name = date('Ymd-His') . '-' . bin2hex(random_bytes(6)) . '.' . $ext;
+        if (! $file->move($dir, $name)) {
+            return $this->response->setStatusCode(500)->setJSON(['error' => 'Could not store the photo.']);
+        }
+
+        $id = $model->insert($data + ['photo' => $name, 'created_by' => session('user_id') ?: null]);
+        if (! $id) {
+            @unlink($dir . $name);
+
+            return $this->response->setStatusCode(500)->setJSON(['error' => 'Could not save the person.']);
+        }
+
+        return $this->response->setJSON(self::speakerItem($model->find($id)));
+    }
+
+    /** Removes a saved person and their photo. Finished cards are PNGs and keep theirs. */
+    public function deleteSpeaker(int $id)
+    {
+        $model = new QuoteSpeakerModel();
+        $row   = $this->speakersAvailable() ? $model->find($id) : null;
+        if ($row === null) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => 'That person is no longer saved.']);
+        }
+        $model->delete($id);
+        @unlink(ROOTPATH . 'public/' . self::SPEAKER_DIR . basename($row['photo']));
+
+        return $this->response->setJSON(['deleted' => $id]);
+    }
+
+    private function speakersAvailable(): bool
+    {
+        return \Config\Database::connect()->tableExists('quote_speakers');
+    }
+
+    /**
+     * The storable fields of a posted person: trimmed to the column sizes, crop clamped
+     * (focal 0–100 %, zoom 100–300 %).
+     *
+     * @return array{name: string, title: string, focal_x: int, focal_y: int, zoom: int}
+     */
+    public static function speakerFields(array $post): array
+    {
+        $text = static fn (string $key, int $max): string => mb_substr(trim((string) preg_replace('/\s+/u', ' ', (string) ($post[$key] ?? ''))), 0, $max);
+        $int  = static fn (string $key, int $default, int $min, int $max): int => min($max, max($min, (int) ($post[$key] ?? $default)));
+
+        return [
+            'name'    => $text('name', 150),
+            'title'   => $text('title', 200),
+            'focal_x' => $int('focal_x', 50, 0, 100),
+            'focal_y' => $int('focal_y', 25, 0, 100),
+            'zoom'    => $int('zoom', 100, 100, 300),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function speakerItem(array $row): array
+    {
+        return [
+            'id'      => (int) $row['id'],
+            'name'    => (string) $row['name'],
+            'title'   => (string) $row['title'],
+            'focal_x' => (int) $row['focal_x'],
+            'focal_y' => (int) $row['focal_y'],
+            'zoom'    => (int) $row['zoom'],
+            // Path only: the page loads it from its own origin so the canvas stays exportable.
+            'image'   => (string) parse_url(asset_url(self::SPEAKER_DIR . $row['photo']), PHP_URL_PATH),
+        ];
     }
 
     /** Why an uploaded card cannot be used, or null when it is a PNG of acceptable size. */

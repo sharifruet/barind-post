@@ -135,3 +135,7 @@ writable/og/
 # Social cards saved by admin → Photo Cards (og-{id}.png is an article's share image)
 public/uploads/photo_cards/*
 !public/uploads/photo_cards/index.html
+
+# Photos of quoted people, kept by admin → Photo Cards (table quote_speakers)
+public/uploads/speakers/*
+!public/uploads/speakers/index.html

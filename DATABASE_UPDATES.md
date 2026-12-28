@@ -191,3 +191,24 @@ CREATE TABLE IF NOT EXISTS automation_runs (
     KEY idx_automation_runs_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
+
+## 2026-12-28-000001 — people quoted on photo cards
+Keeps the name, title and photo of people used on quote cards (admin → Photo Cards) so they can be
+reused. Until the table exists the cards still work; only the "Quoted people" list is missing.
+`php spark migrate` on the server, or:
+```sql
+CREATE TABLE IF NOT EXISTS `quote_speakers` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `name` VARCHAR(150) NOT NULL,
+    `title` VARCHAR(200) NOT NULL DEFAULT '',
+    `photo` VARCHAR(255) NOT NULL,
+    `focal_x` TINYINT UNSIGNED NOT NULL DEFAULT 50,
+    `focal_y` TINYINT UNSIGNED NOT NULL DEFAULT 25,
+    `zoom` SMALLINT UNSIGNED NOT NULL DEFAULT 100,
+    `created_by` INT UNSIGNED NULL,
+    `created_at` DATETIME NULL,
+    `updated_at` DATETIME NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_quote_speakers_updated` (`updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
