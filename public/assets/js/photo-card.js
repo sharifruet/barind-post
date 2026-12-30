@@ -26,6 +26,8 @@ export const BRAND = {
 };
 
 export const FORMATS = {
+    // Photo card with a photo only; the height comes from cardSize().
+    full:     { w: 1080, h: 1080, full: true, label: 'Full photo', note: '1080 wide · the whole photo, with the text added below it' },
     link:     { w: 1200, h: 630,  label: 'Link share',    note: '1200×630 · Facebook/WhatsApp link preview' },
     square:   { w: 1080, h: 1080, label: 'Square post',   note: '1080×1080 · Facebook/Instagram feed' },
     portrait: { w: 1080, h: 1350, label: 'Portrait post', note: '1080×1350 · Facebook/Instagram feed' },
@@ -33,7 +35,7 @@ export const FORMATS = {
 };
 
 export const TEMPLATES = {
-    photo: { label: 'Photo',    note: 'Full-bleed photo, headline over a dark gradient' },
+    photo: { label: 'Photo',    note: 'The whole photo, uncropped, with the text in a section below' },
     text:  { label: 'Headline', note: 'Headline, standfirst and key points' },
     panel: { label: 'Photo + panel', note: 'Photo above, centred headline on a colour panel' },
     // Quote cards: `speakers` is how many people the card holds, `needs` how many of them must
@@ -248,25 +250,131 @@ function drawBreakingBand(ctx, spec, u, fill = BRAND.accent) {
 
 /* ------------------------------------------------------------------ templates */
 
-function renderPhoto(ctx, spec, u, m) {
-    const { w: W, h: H } = spec.format;
-    const photo = spec.photo && spec.photo.image;
-    const darken = Math.min(1, Math.max(0, spec.photo?.darken ?? 0.5));
+/** Texts of the Photo card's section, fitted into `most` (its largest height). */
+function layPhotoText(ctx, spec, W, u, m, most, { headMax, headLines, subLines, compact }) {
+    const maxWidth = W - 2 * m;
+    const rule = 8 * u;
+    const pad = (compact ? 24 : 40) * u;
+    const footH = (compact ? 72 : 96) * u;
+    const kickerH = spec.kicker ? (compact ? 60 : 70) * u : 0;
+    const subSize = Math.max(compact ? 28 : 30, headMax * 0.42) * u;
+    const subLH = subSize * 1.5;
+    const subGap = (compact ? 6 : 14) * u;
+    let sub = [];
+    if (spec.showSubtitle !== false && spec.subtitle) {
+        ctx.font = font(400, subSize, BRAND.sans);
+        sub = wrapText(ctx, spec.subtitle, maxWidth, subLines).lines;
+    }
+    const fitHead = (subH) => fitText(ctx, spec.title, {
+        family: BRAND.serif, weight: 800, maxWidth, maxLines: headLines,
+        maxSize: headMax * u * (spec.headlineScale || 1), minSize: 38 * u, lineHeight: 1.34,
+        maxHeight: most - rule - 2 * pad - footH - kickerH - subH,
+    });
+    let head = fitHead(sub.length ? subGap + sub.length * subLH : 0);
+    if (sub.length && (wasCut(head, spec.title) || head.lines.length * head.lineHeight > most || head.size < 46 * u)) {
+        sub = [];   // a long headline needs the standfirst's room
+        head = fitHead(0);
+    }
+    const textH = kickerH + head.lines.length * head.lineHeight + (sub.length ? subGap + sub.length * subLH : 0);
+    return { maxWidth, rule, pad, footH, kickerH, subSize, subLH, subGap, sub, head, textH, height: rule + 2 * pad + textH + footH };
+}
 
+const FULL_TEXT = { headMax: 66, headLines: 6, subLines: 4, compact: false };
+
+/**
+ * The spec's format with its real height. `full` is as tall as the whole photo plus the
+ * text section under it; the others are fixed.
+ */
+export function cardSize(ctx, spec) {
+    const { format } = spec;
+    if (!format.full || !spec.photo?.image) return format;
+    const u = format.w / 1080;
+    const text = layPhotoText(ctx, spec, format.w, u, Math.round(64 * u), Infinity, FULL_TEXT);
+    const photoH = Math.round(format.w / photoAspect(spec));
+    return { ...format, h: (spec.breaking ? Math.round(64 * u) : 0) + photoH + Math.ceil(text.height) };
+}
+
+/**
+ * News card that never crops or prints on the photo: the whole picture, then a solid section
+ * with headline, standfirst, brand and date.
+ */
+function renderPhoto(ctx, spec, u, m) {
+    if (!spec.photo?.image) {
+        renderNoPhoto(ctx, spec, u, m);
+        return;
+    }
+    const { w: W, h: H, full } = spec.format;
+    const landscape = !full && H / W < 0.8;
+    const tall = H / W > 1.2;
+    const band = spec.breaking ? Math.round(64 * u) : 0;
+    const aspect = photoAspect(spec);
+    const room = H - band - W / aspect;   // what a full-width photo leaves for the text
+    const text = full
+        ? layPhotoText(ctx, spec, W, u, m, Infinity, FULL_TEXT)
+        : layPhotoText(ctx, spec, W, u, m, Math.max(H * (landscape ? 0.46 : 0.42), room), {
+            headMax: landscape ? 60 : H / W > 1.5 ? 96 : tall ? 80 : 66,
+            headLines: landscape ? 2 : tall ? 6 : 4, subLines: landscape ? 1 : tall ? 4 : 2, compact: landscape,
+        });
+    const { maxWidth, rule, footH, kickerH, sub, head } = text;
+    if (wasCut(head, spec.title)) clipped.push(spec.title);
+
+    // The photo is as large as fits whole; a fixed size leaves the rest to the section.
+    const ph = Math.round(Math.min(W / aspect, H - band - text.height));
+    const pw = Math.min(W, ph * aspect);
+    const seam = band + ph;
     ctx.fillStyle = BRAND.ink;
     ctx.fillRect(0, 0, W, H);
-    if (photo) {
-        drawCover(ctx, photo, 0, 0, W, H, 0.5, spec.photo.focalY ?? 0.5);
+    if (pw < W - 2) {
+        // Too tall for the width: the same photo, faint, fills the sides.
+        drawCover(ctx, spec.photo.image, 0, band, W, ph, 0.5, 0.5);
+        ctx.fillStyle = rgba(BRAND.ink, 0.82);
+        ctx.fillRect(0, band, W, ph);
+        ctx.drawImage(spec.photo.image, (W - pw) / 2, band, pw, ph);
     } else {
-        // No photo: deep ink with a warm accent glow so the card still has depth.
-        const glow = ctx.createRadialGradient(W * 0.15, H * 0.95, 0, W * 0.15, H * 0.95, Math.max(W, H) * 0.9);
-        glow.addColorStop(0, rgba(BRAND.accentDark, 0.55));
-        glow.addColorStop(1, rgba(BRAND.ink, 0));
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(spec.photo.image, 0, band, W, ph);
+    }
+    if (band) drawBreakingBand(ctx, spec, u);
+    ctx.fillStyle = BRAND.accent;
+    ctx.fillRect(0, seam, W, rule);
+
+    const footY = H - footH;
+    let y = seam + rule + (footY - seam - rule - text.textH) / 2;
+    if (kickerH) {
+        drawTag(ctx, spec.kicker, m, y, u);
+        y += kickerH;
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = font(800, head.size, BRAND.serif);
+    drawLines(ctx, head.lines, m, y + head.size * 0.95, head.lineHeight, BRAND.highlight);
+    y += head.lines.length * head.lineHeight;
+    if (sub.length) {
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.font = font(400, text.subSize, BRAND.sans);
+        drawLines(ctx, sub, m, y + text.subGap + text.subSize, text.subLH);
     }
 
-    // Legibility: a soft top shade for the brand row, a strong bottom shade for the headline.
+    // Foot: brand on the left, date and address on the right.
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(m, footY, maxWidth, Math.max(1, 2 * u));
+    const brandSize = (landscape ? 50 : 56) * u;
+    drawBrand(ctx, spec, m, footY + (footH - brandSize) / 2, brandSize, '#ffffff');
+    ctx.font = font(600, 25 * u, BRAND.sans);
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    const ends = [spec.date, spec.url || BRAND.url].filter(Boolean).join('  ·  ');
+    ctx.fillText(ends, W - m - ctx.measureText(ends).width, footY + footH / 2 + 9 * u);
+}
+
+/** The Photo card of a story without one: headline on deep ink. */
+function renderNoPhoto(ctx, spec, u, m) {
+    const { w: W, h: H } = spec.format;
+    ctx.fillStyle = BRAND.ink;
+    ctx.fillRect(0, 0, W, H);
+    // A warm accent glow under a dark shade, so the card still has depth.
+    const glow = ctx.createRadialGradient(W * 0.15, H * 0.95, 0, W * 0.15, H * 0.95, Math.max(W, H) * 0.9);
+    glow.addColorStop(0, rgba(BRAND.accentDark, 0.55));
+    glow.addColorStop(1, rgba(BRAND.ink, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
     const top = ctx.createLinearGradient(0, 0, 0, H * 0.3);
     top.addColorStop(0, 'rgba(0,0,0,0.55)');
     top.addColorStop(1, 'rgba(0,0,0,0)');
@@ -274,8 +382,8 @@ function renderPhoto(ctx, spec, u, m) {
     ctx.fillRect(0, 0, W, H * 0.3);
     const bottom = ctx.createLinearGradient(0, H * 0.3, 0, H);
     bottom.addColorStop(0, rgba(BRAND.ink, 0));
-    bottom.addColorStop(0.55, rgba(BRAND.ink, 0.45 + 0.35 * darken));
-    bottom.addColorStop(1, rgba(BRAND.ink, 0.85 + 0.15 * darken));
+    bottom.addColorStop(0.55, rgba(BRAND.ink, 0.625));
+    bottom.addColorStop(1, rgba(BRAND.ink, 0.925));
     ctx.fillStyle = bottom;
     ctx.fillRect(0, H * 0.3, W, H * 0.7);
 
@@ -479,7 +587,7 @@ const firstLetter = (name) => letters(String(name ?? '').trim())[0] || '“';
 
 const hasPhoto = (speaker) => !!(speaker && speaker.photo && speaker.photo.image);
 
-/** Width ÷ height of the speaker's photo; 1 without one. */
+/** Width ÷ height of the photo of a speaker (or of the card's spec); 1 without one. */
 function photoAspect(speaker) {
     if (!hasPhoto(speaker)) return 1;
     const img = speaker.photo.image;
@@ -1684,7 +1792,7 @@ function renderRemarks(ctx, spec, u, m) {
  */
 export function renderCard(ctx, spec) {
     const { w: W, h: H } = spec.format;
-    const u = Math.min(W, H * 1.25) / 1080;   // design unit: a 1080-wide card is scale 1
+    const u = (spec.format.full ? W : Math.min(W, H * 1.25)) / 1080;   // design unit: a 1080-wide card is scale 1
     const m = Math.round(64 * u);              // margin
     clipped = [];
     ctx.save();

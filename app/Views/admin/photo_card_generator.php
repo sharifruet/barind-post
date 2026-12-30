@@ -127,9 +127,11 @@
             </div>
             <input type="file" class="form-control form-control-sm mt-2" id="pcUpload" accept="image/*">
             <p class="small text-muted mt-1 mb-0" id="pcPhotoNote"></p>
-            <label class="form-label small mb-1 mt-2" for="pcFocal">Crop position (top ↔ bottom)</label>
-            <input type="range" class="form-range" id="pcFocal" min="0" max="100" value="50">
-            <div data-for="photo,quote">
+            <div data-for="panel,quote">
+                <label class="form-label small mb-1 mt-2" for="pcFocal">Crop position (top ↔ bottom)</label>
+                <input type="range" class="form-range" id="pcFocal" min="0" max="100" value="50">
+            </div>
+            <div data-for="quote">
                 <label class="form-label small mb-1" for="pcDarken">Darken for legibility</label>
                 <input type="range" class="form-range" id="pcDarken" min="0" max="100" value="50">
             </div>

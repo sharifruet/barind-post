@@ -6,7 +6,7 @@
  *   speakersUrl, speakersReady, imagesUrl, facebook: {url, configured, page} } and the fonts
  * CardSerif / CardSans declared with @font-face on the page.
  */
-import { renderCard, FORMATS, TEMPLATES, COUNTER_LABELS, SPLITS, banglaDate, bareQuote } from './photo-card.js';
+import { renderCard, cardSize, FORMATS, TEMPLATES, COUNTER_LABELS, SPLITS, banglaDate, bareQuote } from './photo-card.js';
 
 const cfg = JSON.parse(document.getElementById('pc-config').textContent);
 const $ = (id) => document.getElementById(id);
@@ -28,6 +28,16 @@ let uploadPhoto = null;
 let photoMessage = '';
 const hasRed = () => state.template === 'panel' || !!TEMPLATES[state.template].speakers;
 let themeChosen = false;     // the editor clicked a theme
+let formatChosen = '';       // the format the editor clicked, if any
+
+/** The whole-photo format exists only for a Photo card with a photo, and is its default. */
+function settleFormat() {
+    const full = state.template === 'photo' && !!spec().photo;
+    state.format = formatChosen || (full ? 'full' : 'link');
+    if (state.format === 'full' && !full) state.format = 'link';
+    document.querySelector('[data-group="format"][data-value="full"]').hidden = !full;
+    select('format', state.format);
+}
 
 // The people on a quote card. `photo` is an Image; `savedId` is set once the person is in the
 // saved list, `kept` when this page put them there (so a corrected name updates that entry).
@@ -70,20 +80,31 @@ function spec() {
 let frame = 0;
 function draw() {
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-        const s = spec();
-        if (canvas.width !== s.format.w || canvas.height !== s.format.h) {
-            canvas.width = s.format.w;
-            canvas.height = s.format.h;
-        }
-        const { clipped } = renderCard(ctx, s);
-        $('pcClipped').hidden = !clipped.length;
-        $('pcClipped').textContent = clipped.length
-            ? `Too long for this format, cut with “…”: ${clipped.map((t) => `${t.slice(0, 40)}…`).join(' / ')}. Shorten it or pick a taller format, so nobody is misquoted.`
-            : '';
-        $('pcFormatNote').textContent = `${s.format.w} × ${s.format.h}`;
-        if (refusal && missing() !== refusal) note('');
-    });
+    frame = requestAnimationFrame(render);
+}
+
+function render() {
+    const s = spec();
+    s.format = cardSize(ctx, s);
+    if (canvas.width !== s.format.w || canvas.height !== s.format.h) {
+        canvas.width = s.format.w;
+        canvas.height = s.format.h;
+    }
+    const { clipped } = renderCard(ctx, s);
+    $('pcClipped').hidden = !clipped.length;
+    $('pcClipped').textContent = clipped.length
+        ? `Too long for this format, cut with “…”: ${clipped.map((t) => `${t.slice(0, 40)}…`).join(' / ')}. Shorten it or pick a taller format, so nobody is misquoted.`
+        : '';
+    $('pcFormatNote').textContent = `${s.format.w} × ${s.format.h}`;
+    if (refusal && missing() !== refusal) note('');
+}
+
+/** Link previews are cut to 1200×630, which would lose the text under a whole photo. */
+function useShareFormat() {
+    if (state.format !== 'full') return;
+    formatChosen = 'link';
+    settleFormat();
+    render();
 }
 
 let refusal = '';   // what the card on show was refused for; draw() takes it down once fixed
@@ -105,6 +126,7 @@ function select(group, value) {
 }
 
 function showFor() {
+    settleFormat();
     document.querySelectorAll('[data-for]').forEach((el) => {
         el.hidden = !el.dataset.for.split(',').includes(state.template);
     });
@@ -566,6 +588,7 @@ async function save() {
     btn.disabled = true;
     note('Saving…');
     try {
+        if ($('pcShareImage').checked && state.articleId) useShareFormat();
         const blob = await exportCard('image/png');
         const body = new FormData();
         body.append('image', blob, filename('png'));
@@ -634,6 +657,7 @@ async function shareViaDialog() {
     btn.disabled = true;
     note('Saving the card as the share image…');
     try {
+        useShareFormat();
         const blob = await exportCard('image/png');
         const body = new FormData();
         body.append('image', blob, filename('png'));
@@ -713,7 +737,7 @@ async function boot() {
             if (!themeChosen) state.theme = ['block', 'cutout', 'topline', 'shape', 'frame'].includes(value) ? 'red' : 'dark';
         }
         if (group === 'theme') { state.theme = value; themeChosen = true; }
-        if (group === 'format') state.format = value;
+        if (group === 'format') formatChosen = value;
         if (group === 'split') state.split = value;
         if (group === 'photo') state.photoSource = value;
         if (group === 'picker') { showPickerTab(value); return; }
@@ -743,6 +767,7 @@ async function boot() {
             state.photoSource = 'upload';
             $('pcPhotoUpload').disabled = false;
             select('photo', 'upload');
+            showFor();
             draw();
         } catch (e) {
             note(`Could not read that image: ${e.message}`, true);

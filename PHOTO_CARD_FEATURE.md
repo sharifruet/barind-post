@@ -35,8 +35,9 @@ admin page ──canvas (photo-card.js)──▶ PNG ──POST save──▶ pu
 
 ## Templates and formats
 
-Templates: **Photo** (full-bleed photo under a dark gradient, section tag, serif headline,
-optional standfirst), **Headline** (paper or ink background, headline, standfirst, up to four
+Templates: **Photo** (the whole photo, never cropped or printed on; section tag, serif headline, optional
+standfirst, brand and date in a solid section added below. In a fixed size too tall a photo gets
+faint sides. Without a photo: headline on ink), **Headline** (paper or ink background, headline, standfirst, up to four
 key points — points that do not fit are dropped from the end, then the standfirst), **Photo + panel** (`panel`: photo
 above, centred headline on a colour panel, optional pill such as *বিস্তারিত কমেন্টে*), and the
 **Quote** cards (below). Words between `*stars*` in a headline or quote are drawn in a highlight colour. Any
@@ -72,7 +73,9 @@ cards) or **Site images**.
   quote or name cannot be exported, and a quote too long for the format raises a warning
   (`renderCard()` returns the cut texts in `clipped`).
 
-Formats: link share 1200×630, square 1080×1080, portrait 1080×1350, story 1080×1920. The
+Formats: **full photo** (`full`, Photo card with a photo only, its default: 1080 wide, height from
+`cardSize()` = whole photo + text section; saving it as the share image switches to link share, because
+previews are cut to 1200×630), link share 1200×630, square 1080×1080, portrait 1080×1350, story 1080×1920. The
 layout uses one design unit (`u = min(W, 1.25·H) / 1080`), and headlines auto-fit: the font
 shrinks until the text fits the allowed lines and height. Long names and titles take a second line
 before anything is cut, and a word wider than its line is split between letters, never inside a
