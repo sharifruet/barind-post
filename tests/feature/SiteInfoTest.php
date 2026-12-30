@@ -30,4 +30,24 @@ final class SiteInfoTest extends CIUnitTestCase
 
         $this->assertSame($categories, menu_categories($categories));
     }
+
+    public function testMenuBarShowsPrimarySectionsAndMovesTheRestUnderMore(): void
+    {
+        config('SiteInfo')->navPrimary = ['c', 'missing', 'a'];
+        $category = static fn (string $slug, int $special = 0): array => ['slug' => $slug, 'isSpecial' => $special];
+
+        [$bar, $more] = split_menu_categories([
+            $category('s', 1), $category('a'), $category('b'), $category('c'), $category('d'),
+        ]);
+
+        // Configured order first; the missing slug's place goes to the next section.
+        $this->assertSame(['c', 'a', 'b'], array_column($bar, 'slug'));
+        $this->assertSame(['d', 's'], array_column($more, 'slug'));
+    }
+
+    protected function tearDown(): void
+    {
+        \CodeIgniter\Config\Factories::reset('config');
+        parent::tearDown();
+    }
 }

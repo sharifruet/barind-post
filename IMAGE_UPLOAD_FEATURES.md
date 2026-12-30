@@ -15,6 +15,7 @@ This document describes the enhanced image upload and selection functionality im
 
 ### 2. Existing Image Selection
 - **Image Browser**: Modal interface to browse all uploaded images
+- **Filter**: Narrow the list by caption or alt text as you type (every typed word must match)
 - **Usage Tracking**: Shows how many times each image has been used
 - **Preview**: Thumbnail previews of all images
 - **Metadata Display**: Shows caption, alt text, and upload date

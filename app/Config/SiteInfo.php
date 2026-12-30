@@ -53,6 +53,24 @@ class SiteInfo extends BaseConfig
     public int $navMinArticles = 5;
 
     /**
+     * Slugs of the sections shown directly in the header menu, in this order;
+     * every other section goes under "আরও". Slugs without enough articles are
+     * skipped and their places filled by the next sections, so the bar always
+     * shows this many links (fewer on narrow screens).
+     *
+     * @var list<string>
+     */
+    public array $navPrimary = [
+        'National 1',    // জাতীয়
+        'national',      // সারাদেশ
+        'politics',      // রাজনীতি
+        'international', // আন্তর্জাতিক
+        'economy',       // অর্থনীতি
+        'sports',        // খেলা
+        'entertainment', // বিনোদন
+    ];
+
+    /**
      * Social profiles that are actually configured, in display order:
      * [['url' => ..., 'icon' => 'fab fa-facebook-f', 'label' => 'Facebook'], ...]
      */

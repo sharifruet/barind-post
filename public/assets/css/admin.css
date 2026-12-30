@@ -627,6 +627,17 @@ textarea.form-control { line-height: 1.6; }
 .tile__text { font-size: 0.82rem; color: var(--ink-3); margin: 0; }
 .tile__go { font-size: 0.78rem; font-weight: 600; color: var(--accent); margin-top: 0.7rem; display: inline-block; }
 
+/* Views per month on the dashboard: one bar per month, latest on top, its total at the tip */
+.month-chart { list-style: none; margin: 0; padding: 0; }
+.month-chart__row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; border-radius: var(--radius); }
+.month-chart__row:hover { background: var(--canvas); }
+.month-chart__label { font-size: 0.82rem; color: var(--ink-2); padding: 0.5rem 0 0.5rem 0.4rem; }
+.month-chart__label small { display: block; color: var(--ink-3); font-size: 0.72rem; line-height: 1.2; }
+.month-chart__plot { display: flex; align-items: center; gap: 0.5rem; align-self: stretch; border-left: 1px solid var(--rule); }
+/* 5.5rem stays free at the end so the longest bar never pushes its total out of the panel */
+.month-chart__bar { flex: none; width: calc((100% - 5.5rem) * var(--share)); height: 20px; background: var(--info); border-radius: 0 4px 4px 0; }
+.month-chart__value { font-size: 0.82rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
 /* Pager under long tables (news list): summary on the left, page links on the right */
 .pager {
     display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;

@@ -56,6 +56,38 @@ if (! function_exists('menu_categories')) {
     }
 }
 
+if (! function_exists('split_menu_categories')) {
+    /**
+     * Splits the header menu into the few sections shown in the bar
+     * (SiteInfo::$navPrimary, in that order, topped up with the next regular
+     * sections) and the rest, which go under "আরও" with special sections last.
+     *
+     * @return array{0: list<array>, 1: list<array>} [bar, more]
+     */
+    function split_menu_categories(array $categories): array
+    {
+        $slugs   = config('SiteInfo')->navPrimary;
+        $regular = array_values(array_filter($categories, static fn (array $c): bool => empty($c['isSpecial'])));
+        $special = array_values(array_filter($categories, static fn (array $c): bool => ! empty($c['isSpecial'])));
+
+        $bar = [];
+        foreach ($slugs as $slug) {
+            foreach ($regular as $i => $category) {
+                if ($category['slug'] === $slug) {
+                    $bar[] = $category;
+                    unset($regular[$i]);
+                    break;
+                }
+            }
+        }
+        while (count($bar) < count($slugs) && $regular !== []) {
+            $bar[] = array_shift($regular);
+        }
+
+        return [$bar, array_merge(array_values($regular), $special)];
+    }
+}
+
 if (! function_exists('photo_card_share_path')) {
     /** Where admin → Photo Cards stores an article's chosen share image (served by /og/{id}.png). */
     function photo_card_share_path(int $newsId): string

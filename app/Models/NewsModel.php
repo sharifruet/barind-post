@@ -121,6 +121,38 @@ class NewsModel extends Model
     }
     
     /**
+     * Total views of all articles per calendar month, latest month first; months without views are 0.
+     *
+     * Six months is the ceiling, not a preference: cleanupOldViews() deletes rows older than six
+     * months, so any earlier month would show a partial, shrinking total.
+     *
+     * @return array<string, int> 'Y-m' => views
+     */
+    public function getMonthlyViews(int $months = 6): array
+    {
+        $thisMonth = new \DateTimeImmutable('first day of this month midnight');
+        $totals    = [];
+        for ($i = 0; $i < $months; $i++) {
+            $totals[$thisMonth->modify("-{$i} months")->format('Y-m')] = 0;
+        }
+
+        $rows = \Config\Database::connect()->table('news_views')
+                  ->select("DATE_FORMAT(viewed_at, '%Y-%m') AS month, COUNT(*) AS views", false)
+                  ->where('viewed_at >=', array_key_last($totals) . '-01 00:00:00')
+                  ->groupBy('month')
+                  ->get()
+                  ->getResultArray();
+
+        foreach ($rows as $row) {
+            if (isset($totals[$row['month']])) {
+                $totals[$row['month']] = (int) $row['views'];
+            }
+        }
+
+        return $totals;
+    }
+
+    /**
      * Track a view for a news article
      */
     public function trackView($newsId, $ipAddress)

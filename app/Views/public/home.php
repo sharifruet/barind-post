@@ -139,7 +139,7 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
                 <div class="rail-module">
                     <p class="mod-head">সর্বাধিক পঠিত</p>
                     <ol class="rank-list">
-                        <?php foreach (array_slice($mostReadNews, 0, 5) as $item): ?>
+                        <?php foreach ($mostReadNews as $item): ?>
                             <li><a href="<?= esc($url($item), 'attr') ?>"><?= esc($item['title']) ?></a></li>
                         <?php endforeach; ?>
                     </ol>

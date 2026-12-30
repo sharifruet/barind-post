@@ -68,4 +68,28 @@ $title      = 'Dashboard';
         </div>
     <?php endif; ?>
 </div>
+
+<?php $peakViews = max(1, ...array_values($monthlyViews)); ?>
+<section class="panel mt-3" aria-labelledby="monthlyViewsTitle">
+    <div class="panel__head">
+        <h2 class="panel__title" id="monthlyViewsTitle">Views per month</h2>
+        <span class="panel__hint">All articles, last <?= count($monthlyViews) ?> months, latest first</span>
+    </div>
+    <div class="panel__body">
+        <ol class="month-chart">
+            <?php foreach ($monthlyViews as $month => $views): ?>
+                <li class="month-chart__row">
+                    <span class="month-chart__label">
+                        <?= date('M Y', strtotime($month . '-01')) ?>
+                        <?php if ($month === date('Y-m')): ?><small>so far</small><?php endif; ?>
+                    </span>
+                    <span class="month-chart__plot">
+                        <span class="month-chart__bar" style="--share: <?= round($views / $peakViews, 4) ?>"></span>
+                        <span class="month-chart__value"><?= number_format($views) ?></span>
+                    </span>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    </div>
+</section>
 <?= $this->endSection() ?>

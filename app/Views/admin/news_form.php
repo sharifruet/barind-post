@@ -289,6 +289,11 @@ $v = static fn (string $key, $default = '') => $isEdit ? esc($news[$key] ?? $def
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
+                <div id="existingImagesFilterBar" class="mb-3" style="display: none;">
+                    <label for="existingImagesFilter" class="visually-hidden">Filter images by caption or alt text</label>
+                    <input type="search" id="existingImagesFilter" class="form-control" placeholder="Filter by caption or alt text…" autocomplete="off">
+                    <div id="existingImagesCount" class="form-text" aria-live="polite"></div>
+                </div>
                 <div class="row g-3" id="existingImagesGrid">
                     <!-- Images are loaded here -->
                 </div>
@@ -298,6 +303,10 @@ $v = static fn (string $key, $default = '') => $isEdit ? esc($news[$key] ?? $def
                 <div id="existingImagesEmpty" class="empty" style="display: none;">
                     <i class="fas fa-images"></i>
                     No images yet — upload one first.
+                </div>
+                <div id="existingImagesNoMatch" class="empty" style="display: none;">
+                    <i class="fas fa-search"></i>
+                    No image matches that caption or alt text.
                 </div>
             </div>
             <div class="modal-footer">
@@ -676,7 +685,34 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 5000);
     }
     
+    // Bangla letters such as য় can be typed as one or two code points, and may carry
+    // invisible joiners, so both sides are normalised before comparing.
+    function imageFilterText(text) {
+        return (text || '').normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').toLowerCase();
+    }
+    
+    // Show only the images whose caption or alt text contains every typed word
+    function filterExistingImages() {
+        const words = imageFilterText(document.getElementById('existingImagesFilter').value).split(/\s+/).filter(Boolean);
+        const cards = Array.from(document.getElementById('existingImagesGrid').children);
+        let shown = 0;
+        
+        cards.forEach(card => {
+            const match = words.every(word => card.filterText.includes(word));
+            card.style.display = match ? '' : 'none';
+            if (match) shown++;
+        });
+        
+        document.getElementById('existingImagesCount').textContent = words.length
+            ? shown + ' of ' + cards.length + ' images'
+            : cards.length + (cards.length === 1 ? ' image' : ' images');
+        document.getElementById('existingImagesNoMatch').style.display = cards.length && !shown ? 'block' : 'none';
+    }
+    
+    document.getElementById('existingImagesFilter').addEventListener('input', filterExistingImages);
+    
     function loadExistingImages() {
+        const filterBar = document.getElementById('existingImagesFilterBar');
         const grid = document.getElementById('existingImagesGrid');
         const loading = document.getElementById('existingImagesLoading');
         const empty = document.getElementById('existingImagesEmpty');
@@ -685,6 +721,9 @@ document.addEventListener('DOMContentLoaded', function() {
         loading.style.display = 'block';
         empty.style.display = 'none';
         grid.innerHTML = '';
+        filterBar.style.display = 'none';
+        document.getElementById('existingImagesFilter').value = '';
+        document.getElementById('existingImagesNoMatch').style.display = 'none';
         
         console.log('Loading existing images...');
         
@@ -711,6 +750,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     const imageCard = createImageCard(image);
                     grid.appendChild(imageCard);
                 });
+                filterBar.style.display = 'block';
+                filterExistingImages();
             } else {
                 console.log('No images found or error in response');
                 empty.style.display = 'block';
@@ -730,6 +771,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function createImageCard(image) {
         const col = document.createElement('div');
         col.className = 'col-md-4 col-lg-3 mb-3';
+        col.filterText = imageFilterText((image.caption || '') + ' ' + (image.alt_text || ''));
         
         // Add base URL if the image URL is relative
         const fullImageUrl = image.preview_url.startsWith('http') ? image.preview_url : window.location.origin + '/' + image.preview_url;

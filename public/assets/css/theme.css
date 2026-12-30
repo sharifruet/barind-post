@@ -285,7 +285,11 @@ input:focus-visible {
     font-size: 0.86rem;
 }
 
-.mainnav__more { margin-left: auto; }
+.mainnav__more { flex-shrink: 0; }
+.mainnav__more .mainnav__link { background: transparent; border: 0; }
+/* ::after is the dropdown arrow here, so the active underline is a shadow instead. */
+.mainnav__more .mainnav__link.is-active { box-shadow: inset 0 -2px 0 var(--accent); }
+.mainnav__more .mainnav__link.is-active::after { position: static; height: auto; background: none; }
 
 .mainnav .dropdown-menu {
     background: var(--surface);
@@ -294,6 +298,14 @@ input:focus-visible {
     box-shadow: 0 8px 28px rgba(0,0,0,0.10);
     padding: 0.35rem;
     font-family: var(--sans);
+    max-width: calc(100vw - 1.5rem);
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.mainnav .dropdown-menu.show {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(9rem, 1fr));
 }
 
 .mainnav .dropdown-item {
@@ -303,6 +315,8 @@ input:focus-visible {
     color: var(--ink-2);
 }
 
+.mainnav .dropdown-item--special { color: var(--accent); font-weight: 600; }
+.mainnav .dropdown-item.is-active { color: var(--ink); font-weight: 600; background: var(--paper-2); }
 .mainnav .dropdown-item:hover { background: var(--paper-2); color: var(--accent); }
 
 /* Mobile nav toggle */
@@ -672,10 +686,11 @@ input:focus-visible {
     line-height: 1;
     color: var(--ink-4);
     flex: 0 0 auto;
-    min-width: 1.4rem;
+    min-width: 1.9rem; /* fits ১০, so all headlines line up */
 }
 
 .rank-list li:nth-child(-n+3)::before { color: var(--accent); }
+.rank-list li:only-child::before { display: none; } /* a single story needs no rank */
 
 .rank-list a {
     font-family: var(--serif);
@@ -1066,8 +1081,6 @@ address.site-footer__blurb a:hover { color: var(--accent); }
     .masthead__search-link { display: inline-grid; }
 
     .mainnav__toggle { display: inline-flex; }
-    .mainnav__inner { overflow-x: auto; scrollbar-width: none; }
-    .mainnav__inner::-webkit-scrollbar { display: none; }
 
     .masthead__name { font-size: 1.75rem; }
     .story--lead .story__title { font-size: 1.5rem; }

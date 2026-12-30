@@ -16,18 +16,11 @@ try {
     $sportsNavEvents = [];
 }
 
-$navCategories     = [];
-$specialCategories = [];
-foreach (menu_categories($categories ?? []) as $cat) {
-    if (! empty($cat['isSpecial'])) {
-        $specialCategories[] = $cat;
-    } else {
-        $navCategories[] = $cat;
-    }
-}
+[$navCategories, $moreCategories] = split_menu_categories(menu_categories($categories ?? []));
 
 // Highlight the section currently being viewed.
-$activeSlug = $category['slug'] ?? null;
+$activeSlug   = $category['slug'] ?? null;
+$activeInMore = $activeSlug !== null && in_array($activeSlug, array_column($moreCategories, 'slug'), true);
 ?>
 <?php
 $ticker     = site_ticker();
@@ -94,16 +87,16 @@ $stripItems = array_values(array_filter($ticker['latest'], static fn (array $r):
                 </a>
             <?php endforeach; ?>
 
-            <?php foreach ($specialCategories as $cat): ?>
-                <a class="mainnav__link mainnav__special js-nav-item <?= $activeSlug === $cat['slug'] ? 'is-active' : '' ?>"
-                   href="/section/<?= esc($cat['slug']) ?>"><?= esc($cat['name'], 'raw') ?></a>
-            <?php endforeach; ?>
-
-            <div class="dropdown mainnav__more" id="navMore" hidden>
-                <button class="mainnav__link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <div class="dropdown mainnav__more" id="navMore"<?= $moreCategories === [] ? ' hidden' : '' ?>>
+                <button class="mainnav__link dropdown-toggle<?= $activeInMore ? ' is-active' : '' ?>" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     আরও
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end" id="navMoreMenu"></ul>
+                <ul class="dropdown-menu dropdown-menu-end" id="navMoreMenu">
+                    <?php foreach ($moreCategories as $cat): ?>
+                        <li><a class="dropdown-item<?= empty($cat['isSpecial']) ? '' : ' dropdown-item--special' ?><?= $activeSlug === $cat['slug'] ? ' is-active' : '' ?>"
+                               href="/section/<?= esc($cat['slug']) ?>"><?= esc($cat['name'], 'raw') ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
             </div>
         </div>
     </div>
@@ -136,7 +129,8 @@ $stripItems = array_values(array_filter($ticker['latest'], static fn (array $r):
 
 <script>
 /**
- * Collapse nav items that don't fit into an "আরও" dropdown.
+ * The bar shows a few sections and "আরও" holds the rest (split_menu_categories()).
+ * On screens too narrow even for those, the last ones move to the top of "আরও".
  * Recomputed on resize; items are measured while visible so widths are real.
  */
 (function () {
@@ -148,41 +142,53 @@ $stripItems = array_values(array_filter($ticker['latest'], static fn (array $r):
     var items = Array.prototype.slice.call(inner.querySelectorAll('.js-nav-item'));
     if (!items.length) return;
 
+    var button = more.querySelector('button');
+    var hasMore = menu.children.length > 0;
+    var activeInMore = button.classList.contains('is-active');
+
     function layout() {
         // Reveal everything, then hide what overflows.
         items.forEach(function (el) { el.hidden = false; });
-        more.hidden = true;
-        menu.innerHTML = '';
+        menu.querySelectorAll('[data-moved]').forEach(function (li) { li.remove(); });
+        button.classList.toggle('is-active', activeInMore);
+        more.hidden = false;
 
-        // Small screens scroll horizontally instead of collapsing.
-        if (window.matchMedia('(max-width: 767.98px)').matches) return;
-
-        var available = inner.clientWidth - 90; // leave room for home + "আরও"
-        var used = 0;
-        var overflow = [];
-
+        var gap = parseFloat(getComputedStyle(inner).columnGap) || 0;
         var home = inner.querySelector('.mainnav__home');
-        if (home) used += home.offsetWidth;
+        var fixed = home ? home.offsetWidth + gap : 0;
+        var moreWidth = more.offsetWidth;
+        var total = items.reduce(function (sum, el) { return sum + el.offsetWidth + gap; }, fixed);
 
+        if (!hasMore && total - gap <= inner.clientWidth) {
+            more.hidden = true;
+            return;
+        }
+
+        var used = fixed;
+        var firstStatic = menu.firstElementChild;
         items.forEach(function (el) {
-            used += el.offsetWidth;
-            if (used > available) overflow.push(el);
-        });
+            used += el.offsetWidth + gap;
+            if (used + moreWidth <= inner.clientWidth) return;
 
-        if (!overflow.length) return;
-
-        overflow.forEach(function (el) {
-            el.hidden = true;
             var li = document.createElement('li');
             var a = document.createElement('a');
+            li.setAttribute('data-moved', '');
             a.className = 'dropdown-item';
+            if (el.classList.contains('mainnav__special')) a.className += ' dropdown-item--special';
+            if (el.classList.contains('is-active')) {
+                a.className += ' is-active';
+                button.classList.add('is-active');
+            }
             a.href = el.getAttribute('href');
             a.textContent = el.textContent.trim();
             li.appendChild(a);
-            menu.appendChild(li);
+            menu.insertBefore(li, firstStatic);
+            el.dataset.overflow = '1';
         });
-
-        more.hidden = false;
+        // Hidden only now: hiding while measuring would change the widths.
+        items.forEach(function (el) {
+            if (el.dataset.overflow) { el.hidden = true; delete el.dataset.overflow; }
+        });
     }
 
     layout();

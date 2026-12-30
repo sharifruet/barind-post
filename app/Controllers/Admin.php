@@ -55,7 +55,8 @@ class Admin extends BaseAdminController
         return view('admin/dashboard', [
             'totalViews' => $totalViews,
             'todayViews' => $todayViews,
-            'topNews' => $topNews
+            'topNews' => $topNews,
+            'monthlyViews' => $newsModel->getMonthlyViews()
         ]);
     }
 
