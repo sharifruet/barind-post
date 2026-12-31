@@ -92,4 +92,55 @@ $title      = 'Dashboard';
         </ol>
     </div>
 </section>
+
+<?php if (($countryViews ?? null) !== null): ?>
+<?php
+    $countryTotal = array_sum(array_column($countryViews, 'views'));
+    $countryTop   = array_slice($countryViews, 0, 10);
+    $countryRest  = $countryTotal - array_sum(array_column($countryTop, 'views'));
+?>
+<section class="panel mt-3" aria-labelledby="countryViewsTitle">
+    <div class="panel__head">
+        <h2 class="panel__title" id="countryViewsTitle">Views by country</h2>
+        <span class="panel__hint">All articles, last 30 days</span>
+    </div>
+    <div class="panel__body">
+        <?php if ($countryTotal === 0): ?>
+            <p class="mb-0">No views in the last 30 days.</p>
+        <?php else: ?>
+            <table class="table table-sm mb-2">
+                <thead>
+                    <tr><th scope="col">Country</th><th scope="col" class="text-end">Views</th><th scope="col" class="text-end">Share</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($countryTop as $row): ?>
+                        <tr>
+                            <td><?= $row['country'] === null ? 'Unknown' : esc(\Locale::getDisplayRegion('-' . $row['country'], 'en')) ?></td>
+                            <td class="text-end"><?= number_format($row['views']) ?></td>
+                            <td class="text-end"><?= number_format($row['views'] / $countryTotal * 100, 1) ?>%</td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if ($countryRest > 0): ?>
+                        <tr>
+                            <td>Other countries</td>
+                            <td class="text-end"><?= number_format($countryRest) ?></td>
+                            <td class="text-end"><?= number_format($countryRest / $countryTotal * 100, 1) ?>%</td>
+                        </tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
+        <p class="panel__hint mb-0">
+            “Unknown” includes views counted before countries were recorded.
+            <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>
+        </p>
+        <?php if ($userRole === 'admin' && ! is_file(config('Visitors')->geoFile)): ?>
+            <p class="text-danger small mt-2 mb-0">The country file is missing, so new views have no country. Run <code>php spark geo:update</code>.</p>
+        <?php endif; ?>
+        <?php if ($userRole === 'admin' && config('Visitors')->hashKey === ''): ?>
+            <p class="text-danger small mt-2 mb-0">Readers’ IP addresses are stored unhashed. Set <code>visitors.hashKey</code> in <code>.env</code>.</p>
+        <?php endif; ?>
+    </div>
+</section>
+<?php endif; ?>
 <?= $this->endSection() ?>

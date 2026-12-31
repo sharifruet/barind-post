@@ -30,7 +30,11 @@ class AddHotQueryIndexes20260918000002 extends Migration
             return;
         }
         foreach (self::INDEXES as $table => $indexes) {
+            $existing = array_keys($this->db->getIndexData($table)); // may have been added by hand
             foreach ($indexes as $name => $columns) {
+                if (in_array($name, $existing, true)) {
+                    continue;
+                }
                 $this->db->query("ALTER TABLE `{$table}` ADD INDEX `{$name}` {$columns}");
             }
         }

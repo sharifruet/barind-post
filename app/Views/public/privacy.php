@@ -27,6 +27,7 @@ $publisher = config('SiteInfo');
                             <li><strong>ব্যক্তিগত তথ্য:</strong> নাম, ইমেইল ঠিকানা, ফোন নম্বর</li>
                             <li><strong>ব্যবহারের তথ্য:</strong> ওয়েবসাইট ব্যবহারের পরিসংখ্যান, পৃষ্ঠা ভিজিট</li>
                             <li><strong>ডিভাইস তথ্য:</strong> ব্রাউজার ধরন, আইপি ঠিকানা, অপারেটিং সিস্টেম</li>
+                            <li><strong>দেশ:</strong> আইপি ঠিকানা থেকে অনুমান করা দেশের নাম, সংবাদ কোন দেশ থেকে কতবার পড়া হচ্ছে তা জানার জন্য</li>
                         </ul>
                     </div>
 
@@ -114,4 +115,8 @@ $publisher = config('SiteInfo');
         </div>
     </div>
 </div>
-<?= $this->endSection() ?> 
+<?= $this->endSection() ?>
+<?php
+// Locals do not reach the layout; hand them over after the content so widgets never see them.
+$this->setData(compact('title', 'meta_description'));
+?>

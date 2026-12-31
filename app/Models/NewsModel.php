@@ -153,27 +153,59 @@ class NewsModel extends Model
     }
 
     /**
-     * Track a view for a news article
+     * Views per country over the last $days days, most first; null = unknown.
+     * Null instead of a list while the country_code column is missing.
+     *
+     * @return list<array{country: ?string, views: int}>|null
+     */
+    public function getViewsByCountry(int $days = 30): ?array
+    {
+        $db = \Config\Database::connect();
+        if (! $db->fieldExists('country_code', 'news_views')) {
+            return null;
+        }
+
+        $rows = $db->table('news_views')
+                   ->select('country_code AS country, COUNT(*) AS views')
+                   ->where('viewed_at >=', date('Y-m-d H:i:s', strtotime("-{$days} days")))
+                   ->groupBy('country_code')
+                   ->orderBy('views', 'DESC')
+                   ->get()
+                   ->getResultArray();
+
+        return array_map(static fn (array $r): array => ['country' => $r['country'], 'views' => (int) $r['views']], $rows);
+    }
+
+    /**
+     * Track a view for a news article. Stores a keyed hash of the IP and the
+     * country, not the IP itself (see App\Libraries\VisitorInfo).
      */
     public function trackView($newsId, $ipAddress)
     {
-        $db = \Config\Database::connect();
+        $db      = \Config\Database::connect();
+        $visitor = new \App\Libraries\VisitorInfo();
+        $viewer  = $visitor->identifier((string) $ipAddress);
         
-        // Check if this IP has already viewed this news in the last 30 minutes
-        $thirtyMinutesAgo = date('Y-m-d H:i:s', strtotime('-30 minutes'));
+        // Check if this IP has already viewed this news in the last 5 minutes
+        $fiveMinutesAgo = date('Y-m-d H:i:s', strtotime('-5 minutes'));
         $existingView = $db->table('news_views')
                           ->where('news_id', $newsId)
-                          ->where('viewer_ip', $ipAddress)
-                          ->where('viewed_at >=', $thirtyMinutesAgo)
+                          ->where('viewer_ip', $viewer)
+                          ->where('viewed_at >=', $fiveMinutesAgo)
                           ->countAllResults();
         
         // Only insert if no recent view from this IP
         if ($existingView == 0) {
-            $db->table('news_views')->insert([
+            $row = [
                 'news_id' => $newsId,
                 'viewed_at' => date('Y-m-d H:i:s'),
-                'viewer_ip' => $ipAddress
-            ]);
+                'viewer_ip' => $viewer
+            ];
+            // Production is migrated by hand: keep counting if the column is not there yet.
+            if ($db->fieldExists('country_code', 'news_views')) {
+                $row['country_code'] = $visitor->countryCode((string) $ipAddress);
+            }
+            $db->table('news_views')->insert($row);
             
             // Occasionally clean up old view records (keep only last 6 months)
             if (rand(1, 100) == 1) { // 1% chance to run cleanup

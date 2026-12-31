@@ -37,10 +37,17 @@ class AutomationRunsAndDuplicates20260918000003 extends Migration
             KEY `idx_automation_runs_created` (`created_at`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
-        $this->db->query('ALTER TABLE `news`
-            ADD COLUMN `source_title` VARCHAR(500) NULL AFTER `source_url`,
-            ADD COLUMN `possible_duplicate_of` INT UNSIGNED NULL AFTER `content_hash`,
-            ADD COLUMN `duplicate_score` TINYINT UNSIGNED NULL AFTER `possible_duplicate_of`');
+        // One by one: production may already have some of these from DATABASE_UPDATES.md.
+        $columns = [
+            'source_title'          => 'VARCHAR(500) NULL AFTER `source_url`',
+            'possible_duplicate_of' => 'INT UNSIGNED NULL AFTER `content_hash`',
+            'duplicate_score'       => 'TINYINT UNSIGNED NULL AFTER `possible_duplicate_of`',
+        ];
+        foreach ($columns as $name => $definition) {
+            if (! $this->db->fieldExists($name, 'news')) {
+                $this->db->query("ALTER TABLE `news` ADD COLUMN `{$name}` {$definition}");
+            }
+        }
     }
 
     public function down()

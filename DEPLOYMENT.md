@@ -168,6 +168,20 @@ class Paths
 }
 ```
 
+## Updating the live site: `deploy/fastcomet.sh`
+
+Deploys the last commit over SSH. Settings are in `deploy/fastcomet.env` (git-ignored; copy `fastcomet.env.example`).
+
+```bash
+deploy/fastcomet.sh --check      # list what would change; changes nothing
+deploy/fastcomet.sh              # back up, upload, migrate, clear cache, check the site
+deploy/fastcomet.sh --rollback   # restore the previous code (not the database)
+```
+
+Files under `app/` and `vendor/` that are not in the commit are deleted on the server. Uploads, sessions and
+logs are never touched. Backups (the five newest) are in `~/deploy-backups/barind-post/` on the server.
+Do not use the old `deploy.sh` for updates: its package replaces the live `.env`.
+
 ## Step 8: Composer Dependencies
 
 If your hosting supports Composer:

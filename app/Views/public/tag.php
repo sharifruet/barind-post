@@ -33,3 +33,7 @@ $title = 'ট্যাগ: ' . $tag['name'] . ' - বারিন্দ পো�
     <?php endif; ?>
 </div>
 <?= $this->endSection() ?>
+<?php
+// Locals do not reach the layout; hand them over after the content so widgets never see them.
+$this->setData(compact('title'));
+?>

@@ -101,7 +101,7 @@ class PublicSite extends Controller
             'news' => $news,
             'categories' => $categories,
             // Thin sections are left out of the menus and the sitemap; keep them out of the index too.
-            'robots' => category_has_enough_content($category) ? 'index, follow' : 'noindex, follow',
+            'robots' => category_has_enough_content($category) ? 'index, follow, max-image-preview:large' : 'noindex, follow',
             'title' => $category['name'] . ' - বারিন্দ পোস্ট',
             'meta_description' => $sectionDescription,
             'meta_keywords' => 'বারিন্দ পোস্ট, ' . $category['name'] . ', রাজশাহী সংবাদ, বাংলাদেশ সংবাদ',

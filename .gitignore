@@ -132,6 +132,9 @@ _modules/*
 # Open Graph headline cards rendered on demand (PublicSite::ogImage)
 writable/og/
 
+# IP-to-country file downloaded by `php spark geo:update`
+writable/geo/
+
 # Social cards saved by admin → Photo Cards (og-{id}.png is an article's share image)
 public/uploads/photo_cards/*
 !public/uploads/photo_cards/index.html
@@ -139,3 +142,9 @@ public/uploads/photo_cards/*
 # Photos of quoted people, kept by admin → Photo Cards (table quote_speakers)
 public/uploads/speakers/*
 !public/uploads/speakers/index.html
+
+# Deploy settings (deploy/fastcomet.sh) and any SSH key kept beside them
+/deploy/fastcomet.env
+/deploy/id_*
+/deploy/*.pem
+/deploy/*.key

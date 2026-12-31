@@ -22,6 +22,11 @@ class UnifyUtf8mb4UnicodeCi20260918000001 extends Migration
             return;
         }
         foreach (self::TABLES as $table) {
+            // Skip tables already converted by hand (production) rather than rebuilding them.
+            $status = $this->db->query('SHOW TABLE STATUS WHERE Name = ?', [$table])->getRowArray();
+            if (($status['Collation'] ?? '') === 'utf8mb4_unicode_ci') {
+                continue;
+            }
             $this->db->query("ALTER TABLE `{$table}` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         }
     }

@@ -49,7 +49,7 @@
     <meta name="description" content="<?= isset($meta_description) ? esc($meta_description) : 'বারিন্দ পোস্ট গোদাগাড়ী, রাজশাহী থেকে প্রকাশিত বরেন্দ্র অঞ্চলের একটি অনলাইন সংবাদমাধ্যম। সর্বশেষ সংবাদ, রাজনীতি, আন্তর্জাতিক, খেলাধুলা, শিক্ষা, স্বাস্থ্য ও বিজ্ঞান-প্রযুক্তি সংবাদ জানুন।' ?>">
     <meta name="keywords" content="<?= isset($meta_keywords) ? esc($meta_keywords) : 'বারিন্দ পোস্ট, রাজশাহী সংবাদ, বাংলাদেশ সংবাদ, অনলাইন নিউজ, বাংলা সংবাদ' ?>">
     <meta name="author" content="বারিন্দ পোস্ট">
-    <meta name="robots" content="<?= esc($robots ?? 'index, follow', 'attr') ?>">
+    <meta name="robots" content="<?= esc($robots ?? 'index, follow, max-image-preview:large', 'attr') ?>">
     <meta name="language" content="bn">
     <meta name="revisit-after" content="1 days">
     <meta name="distribution" content="global">
@@ -67,8 +67,8 @@
     <meta property="og:locale" content="bn_BD">
     <?php if (isset($og_image)): ?>
     <meta property="og:image" content="<?= esc($og_image) ?>">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    <meta property="og:image:width" content="<?= (int) ($og_image_width ?? 1200) ?>">
+    <meta property="og:image:height" content="<?= (int) ($og_image_height ?? 630) ?>">
     <?php endif; ?>
     
     <!-- Twitter Card Meta Tags -->

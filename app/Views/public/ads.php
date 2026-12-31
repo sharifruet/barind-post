@@ -222,4 +222,8 @@ $publisher = config('SiteInfo');
         </div>
     </div>
 </div>
-<?= $this->endSection() ?> 
+<?= $this->endSection() ?>
+<?php
+// Locals do not reach the layout; hand them over after the content so widgets never see them.
+$this->setData(compact('title', 'meta_description'));
+?>

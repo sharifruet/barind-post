@@ -11,7 +11,9 @@ $og_title           = $title;
 $og_description     = $meta_description;
 $og_type            = 'website';
 $og_image           = base_url('public/logo.png');
-$twitter_card       = 'summary_large_image';
+$og_image_width     = 149; // the logo's real size, too small for a large card
+$og_image_height    = 149;
+$twitter_card       = 'summary';
 $twitter_title      = $og_title;
 $twitter_description = $og_description;
 $twitter_image      = $og_image;
@@ -50,7 +52,7 @@ $structured_data = [
 ];
 
 $customScripts = '<script type="application/ld+json">'
-    . json_encode($structured_data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+    . json_encode($structured_data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_HEX_TAG)
     . '</script>';
 
 // ---------------------------------------------------------------------------
@@ -236,3 +238,7 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
     <?php endif; ?>
 </div>
 <?= $this->endSection() ?>
+<?php
+// Locals do not reach the layout; hand them over after the content so widgets never see them.
+$this->setData(compact('title', 'meta_description', 'meta_keywords', 'og_title', 'og_description', 'og_type', 'og_image', 'og_image_width', 'og_image_height', 'twitter_card', 'twitter_title', 'twitter_description', 'customScripts'));
+?>

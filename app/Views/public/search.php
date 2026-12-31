@@ -1,5 +1,6 @@
 <?php
 $title = ($query ? $query . ' — ' : '') . 'অনুসন্ধান - বারিন্দ পোস্ট';
+$robots = 'noindex, follow'; // result pages are thin and endless: keep them out of the index
 ?>
 
 <?= $this->extend('public/layout') ?>
@@ -49,3 +50,7 @@ $title = ($query ? $query . ' — ' : '') . 'অনুসন্ধান - ব�
     <?php endif; ?>
 </div>
 <?= $this->endSection() ?>
+<?php
+// Locals do not reach the layout; hand them over after the content so widgets never see them.
+$this->setData(compact('title', 'robots'));
+?>

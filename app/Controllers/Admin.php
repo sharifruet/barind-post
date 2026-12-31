@@ -56,7 +56,8 @@ class Admin extends BaseAdminController
             'totalViews' => $totalViews,
             'todayViews' => $todayViews,
             'topNews' => $topNews,
-            'monthlyViews' => $newsModel->getMonthlyViews()
+            'monthlyViews' => $newsModel->getMonthlyViews(),
+            'countryViews' => $newsModel->getViewsByCountry()
         ]);
     }
 

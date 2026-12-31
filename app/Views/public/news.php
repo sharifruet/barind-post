@@ -1,7 +1,11 @@
 <?php
 // Meta tags come from the controller.
-$structured_data = [
-    '@context'  => 'https://schema.org',
+// Database times are Asia/Dhaka without an offset; date('c') adds the +06:00.
+$publishedTs  = strtotime((string) $news['published_at']);
+$modifiedTs   = max($publishedTs, strtotime((string) ($news['updated_at'] ?? '')) ?: 0);
+$publishedIso = date('c', $publishedTs);
+
+$article_data = [
     '@type'     => 'NewsArticle',
     'headline'  => $news['title'],
     'description' => $meta_description,
@@ -15,13 +19,33 @@ $structured_data = [
         'name'  => 'বারিন্দ পোস্ট',
         'logo'  => ['@type' => 'ImageObject', 'url' => base_url('public/logo.png')],
     ],
-    'datePublished'    => $news['published_at'],
-    'dateModified'     => $news['updated_at'] ?? $news['published_at'],
+    'datePublished'    => $publishedIso,
+    'dateModified'     => date('c', $modifiedTs),
     'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => current_url()],
 ];
 
+// Home > section > article.
+$crumbs = [['name' => 'প্রচ্ছদ', 'item' => base_url()]];
+foreach ($categories ?? [] as $cat) {
+    if ((int) $cat['id'] === (int) ($news['category_id'] ?? 0)) {
+        $crumbs[] = ['name' => $cat['name'], 'item' => base_url('section/' . rawurlencode($cat['slug']))];
+        break;
+    }
+}
+$crumbs[] = ['name' => $news['title'], 'item' => current_url()];
+
+$breadcrumb_data = ['@type' => 'BreadcrumbList', 'itemListElement' => []];
+foreach ($crumbs as $i => $crumb) {
+    $breadcrumb_data['itemListElement'][] = ['@type' => 'ListItem', 'position' => $i + 1] + $crumb;
+}
+
+$structured_data = [
+    '@context' => 'https://schema.org',
+    '@graph'   => [$article_data, $breadcrumb_data],
+];
+
 $customScripts = '<script type="application/ld+json">'
-    . json_encode($structured_data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+    . json_encode($structured_data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_HEX_TAG)
     . '</script>';
 
 $shareUrl   = urlencode(current_url());
@@ -70,7 +94,7 @@ $railList = array_slice($railStories, 4, 8);
                         <span class="sep">|</span>
                     <?php endif; ?>
 
-                    <time datetime="<?= esc($news['published_at'], 'attr') ?>" itemprop="datePublished">
+                    <time datetime="<?= $publishedIso ?>" itemprop="datePublished">
                         <?= esc(format_bangla_date($news['published_at'], false, true), 'raw') ?>
                     </time>
 
@@ -200,3 +224,7 @@ document.getElementById('copyLinkBtn')?.addEventListener('click', function () {
 });
 </script>
 <?= $this->endSection() ?>
+<?php
+// Locals do not reach the layout; hand them over after the content so widgets never see them.
+$this->setData(compact('customScripts'));
+?>

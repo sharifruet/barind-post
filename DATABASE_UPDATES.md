@@ -212,3 +212,17 @@ CREATE TABLE IF NOT EXISTS `quote_speakers` (
     KEY `idx_quote_speakers_updated` (`updated_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
+
+## 2026-12-31-000001 — reader's country on article views
+Adds the country to each counted view (admin → dashboard → Views by country). Until the column exists
+views are still counted and the panel is hidden. `php spark migrate` on the server, or:
+```sql
+ALTER TABLE `news_views` ADD COLUMN `country_code` CHAR(2) NULL AFTER `viewer_ip`;
+```
+Also needed on the server:
+1. The `maxmind-db/reader` package: `composer install --no-dev --optimize-autoloader`, or upload `vendor/`.
+2. `visitors.hashKey` in `.env` (a long random string, `openssl rand -hex 32`), so IPs are stored hashed.
+3. The country file: `php spark geo:update`, then monthly from a cron job. Without shell access, run it
+   locally and upload `writable/geo/country.mmdb`.
+
+Views counted earlier keep their plain IP until the six-month cleanup removes them.
