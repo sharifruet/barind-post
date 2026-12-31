@@ -6,8 +6,8 @@ use Config\Visitors;
 use MaxMind\Db\Reader;
 
 /**
- * Turns a reader's IP address into the two things news_views keeps: a keyed hash
- * (to recognise a repeat view) and a country code. Neither may ever stop a view
+ * What news_views keeps about a reader: a keyed hash of the IP address (to recognise
+ * a repeat view), a country code and the browser's user agent. None of them may ever stop a view
  * from being counted, so a missing key, file or library only means less detail.
  */
 class VisitorInfo
@@ -24,6 +24,15 @@ class VisitorInfo
         return $this->config->hashKey === ''
             ? $ip
             : 'h:' . substr(hash_hmac('sha256', $ip, $this->config->hashKey), 0, 40);
+    }
+
+    /** Value for news_views.user_agent (VARCHAR 255), or null when the browser sent none. */
+    public function userAgent(string $userAgent): ?string
+    {
+        // The header is whatever the client sends: invalid UTF-8 would make MySQL refuse the row.
+        $clean = trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', mb_scrub($userAgent, 'UTF-8')));
+
+        return $clean === '' ? null : mb_substr($clean, 0, 255, 'UTF-8');
     }
 
     /** ISO 3166-1 alpha-2 country code, or null when it cannot be told. */

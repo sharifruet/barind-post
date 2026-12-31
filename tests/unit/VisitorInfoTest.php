@@ -40,4 +40,17 @@ final class VisitorInfoTest extends CIUnitTestCase
         // Any existing file that is not a country database.
         $this->assertNull($this->visitor('', __FILE__)->countryCode('8.8.8.8'));
     }
+
+    public function testUserAgentIsCleanedAndFitsTheColumn(): void
+    {
+        $visitor = $this->visitor();
+
+        $this->assertSame('Mozilla/5.0 (Linux; Android 14)', $visitor->userAgent(' Mozilla/5.0 (Linux; Android 14) '));
+        $this->assertNull($visitor->userAgent('  '));
+        $this->assertSame(255, mb_strlen($visitor->userAgent(str_repeat('খ', 400)), 'UTF-8'));
+
+        $broken = $visitor->userAgent("Bad\xFF\x00Agent\n");
+        $this->assertTrue(mb_check_encoding($broken, 'UTF-8'));
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x1F]/', $broken);
+    }
 }

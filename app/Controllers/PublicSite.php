@@ -771,7 +771,7 @@ class PublicSite extends Controller
         $newsModel = new \App\Models\NewsModel();
         $ipAddress = $this->request->getIPAddress();
         
-        return $newsModel->trackView($newsId, $ipAddress);
+        return $newsModel->trackView($newsId, $ipAddress, $this->request->getHeaderLine('User-Agent'));
     }
 
     /**

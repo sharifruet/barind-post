@@ -226,3 +226,10 @@ Also needed on the server:
    locally and upload `writable/geo/country.mmdb`.
 
 Views counted earlier keep their plain IP until the six-month cleanup removes them.
+
+## 2026-12-31-000002 — reader's user agent on article views
+Stores the browser string with each counted view, cut to 255 characters. Until the column exists views
+are still counted without it. Run the previous section first, then `php spark migrate` on the server, or:
+```sql
+ALTER TABLE `news_views` ADD COLUMN `user_agent` VARCHAR(255) NULL AFTER `country_code`;
+```

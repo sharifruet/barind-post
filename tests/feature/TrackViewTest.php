@@ -13,7 +13,7 @@ use Config\Database;
  */
 final class TrackViewTest extends CIUnitTestCase
 {
-    private function createTable(bool $withCountry): void
+    private function createTable(bool $withDetails): void
     {
         $forge  = Database::forge();
         $fields = [
@@ -22,8 +22,9 @@ final class TrackViewTest extends CIUnitTestCase
             'viewed_at' => ['type' => 'DATETIME'],
             'viewer_ip' => ['type' => 'VARCHAR', 'constraint' => 45, 'null' => true],
         ];
-        if ($withCountry) {
+        if ($withDetails) {
             $fields['country_code'] = ['type' => 'CHAR', 'constraint' => 2, 'null' => true];
+            $fields['user_agent']   = ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true];
         }
         $forge->addField($fields)->addKey('id', true)->createTable('news_views');
         Database::connect()->resetDataCache();
@@ -54,7 +55,8 @@ final class TrackViewTest extends CIUnitTestCase
         $model = new NewsModel();
         $table = static fn () => Database::connect()->table('news_views');
 
-        $this->assertTrue($model->trackView(1, '8.8.8.8'));
+        $this->assertTrue($model->trackView(1, '8.8.8.8', 'Mozilla/5.0 (Test)'));
+        $this->assertSame('Mozilla/5.0 (Test)', $table()->get()->getRow()->user_agent);
         $this->assertFalse($model->trackView(1, '8.8.8.8'));
         $this->assertTrue($model->trackView(2, '8.8.8.8'));
 
@@ -65,12 +67,12 @@ final class TrackViewTest extends CIUnitTestCase
         $this->assertSame(3, array_sum(array_column($model->getViewsByCountry(), 'views')));
     }
 
-    public function testViewsAreCountedBeforeTheColumnExists(): void
+    public function testViewsAreCountedBeforeTheColumnsExist(): void
     {
         $this->createTable(false);
         $model = new NewsModel();
 
-        $this->assertTrue($model->trackView(1, '8.8.8.8'));
+        $this->assertTrue($model->trackView(1, '8.8.8.8', 'Mozilla/5.0 (Test)'));
         $this->assertNull($model->getViewsByCountry());
     }
 }

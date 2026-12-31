@@ -180,7 +180,7 @@ class NewsModel extends Model
      * Track a view for a news article. Stores a keyed hash of the IP and the
      * country, not the IP itself (see App\Libraries\VisitorInfo).
      */
-    public function trackView($newsId, $ipAddress)
+    public function trackView($newsId, $ipAddress, $userAgent = '')
     {
         $db      = \Config\Database::connect();
         $visitor = new \App\Libraries\VisitorInfo();
@@ -201,9 +201,12 @@ class NewsModel extends Model
                 'viewed_at' => date('Y-m-d H:i:s'),
                 'viewer_ip' => $viewer
             ];
-            // Production is migrated by hand: keep counting if the column is not there yet.
+            // Production is migrated by hand: keep counting if a column is not there yet.
             if ($db->fieldExists('country_code', 'news_views')) {
                 $row['country_code'] = $visitor->countryCode((string) $ipAddress);
+            }
+            if ($db->fieldExists('user_agent', 'news_views')) {
+                $row['user_agent'] = $visitor->userAgent((string) $userAgent);
             }
             $db->table('news_views')->insert($row);
             
