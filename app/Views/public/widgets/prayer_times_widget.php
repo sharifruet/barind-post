@@ -243,6 +243,7 @@ function toBanglaNumerals(str) {
 function updateCurrentTime() {
     const now = new Date();
     const time = now.toLocaleTimeString('en-GB', {
+        timeZone: 'Asia/Dhaka',
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit'
@@ -282,35 +283,83 @@ function showLoadingState() {
     });
 }
 
-// Fetch prayer times from API
-async function fetchPrayerTimes(cityId, cityNameElement) {
+const HIDAYAH_API = 'https://hidayah.bandhanhara.com/api';
+const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+let prayerRequest = 0;
+
+// Today's date in Bangladesh (YYYY-MM-DD), wherever the reader is
+function dhakaDate() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+}
+
+// Fetch JSON, giving up after 8 seconds so a silent server cannot leave the box empty
+async function fetchJson(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
     try {
-        const response = await fetch(`/api/prayer-times/today/${cityId}`);
-        const data = await response.json();
-        
-        if (data.success && data.prayer_times) {
-            // Update city name
-            if (cityNameElement) {
-                cityNameElement.textContent = data.city + 'র জন্য';
-            }
-            
-            // Update prayer times with Bangla numerals
-            const prayerTimes = data.prayer_times;
-            document.getElementById('fajrTime').textContent = timeToBangla(prayerTimes.fajr.substring(0, 5));
-            document.getElementById('dhuhrTime').textContent = timeToBangla(prayerTimes.dhuhr.substring(0, 5));
-            document.getElementById('asrTime').textContent = timeToBangla(prayerTimes.asr.substring(0, 5));
-            document.getElementById('maghribTime').textContent = timeToBangla(prayerTimes.maghrib.substring(0, 5));
-            document.getElementById('ishaTime').textContent = timeToBangla(prayerTimes.isha.substring(0, 5));
-            
-            // Update current prayer highlighting
-            updateCurrentPrayer(prayerTimes);
-        } else {
-            console.error('Failed to fetch prayer times:', data.error);
-            showErrorState();
-        }
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return await response.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+// Keep only complete HH:MM times; anything else counts as a failure
+function cleanTimes(times) {
+    const clean = {};
+    for (const prayer of PRAYERS) {
+        const match = /^\d{2}:\d{2}/.exec((times && times[prayer]) || '');
+        if (!match) throw new Error('No ' + prayer + ' time in the response');
+        clean[prayer] = match[0];
+    }
+    return clean;
+}
+
+// Hidayah first (Hanafi Asr), then the times stored on this site
+async function loadTimes(cityId, date) {
+    const cacheKey = 'bp-prayer-' + cityId;
+    try {
+        const saved = JSON.parse(localStorage.getItem(cacheKey));
+        if (saved && saved.date === date) return cleanTimes(saved.times);
+    } catch (error) { /* no usable copy: ask the API */ }
+
+    try {
+        const city = citiesList.find(c => String(c.id) === String(cityId));
+        const query = new URLSearchParams({
+            latitude: Number(city.latitude),
+            longitude: Number(city.longitude),
+            date: date,
+            asr_method: 'hanafi'
+        });
+        const data = await fetchJson(`${HIDAYAH_API}/prayer-times?${query}`);
+        const times = cleanTimes(data.times);
+        try { localStorage.setItem(cacheKey, JSON.stringify({ date, times })); } catch (error) { /* storage is off */ }
+        return times;
+    } catch (error) {
+        console.warn('Hidayah prayer times failed, using stored times:', error);
+        const data = await fetchJson(`/api/prayer-times/today/${cityId}`);
+        return cleanTimes(data.prayer_times);
+    }
+}
+
+async function fetchPrayerTimes(cityId, cityNameElement) {
+    const request = ++prayerRequest;
+    const city = citiesList.find(c => String(c.id) === String(cityId));
+    if (cityNameElement && city) {
+        cityNameElement.textContent = city.name + 'র জন্য';
+    }
+    showLoadingState();
+    try {
+        const times = await loadTimes(cityId, dhakaDate());
+        if (request !== prayerRequest) return; // another city was chosen meanwhile
+        PRAYERS.forEach(prayer => {
+            document.getElementById(prayer + 'Time').textContent = timeToBangla(times[prayer]);
+        });
+        updateCurrentPrayer(times);
     } catch (error) {
         console.error('Error fetching prayer times:', error);
-        showErrorState();
+        if (request === prayerRequest) showErrorState();
     }
 }
 
@@ -327,8 +376,10 @@ function showErrorState() {
 
 // Update current prayer highlighting
 function updateCurrentPrayer(prayerTimes = null) {
-    const now = new Date();
-    const currentTime = now.getHours() * 60 + now.getMinutes();
+    const [nowHours, nowMinutes] = new Date().toLocaleTimeString('en-GB', {
+        timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit'
+    }).split(':').map(Number);
+    const currentTime = nowHours * 60 + nowMinutes;
     
     // Remove current class from all prayer times
     document.querySelectorAll('.prayer-time').forEach(el => {
