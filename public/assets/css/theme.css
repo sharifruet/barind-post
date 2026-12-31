@@ -868,6 +868,12 @@ input:focus-visible {
 .prose ul, .prose ol { margin: 0 0 1.35rem 1.25rem; }
 .prose li { margin-bottom: 0.5rem; }
 
+.social-embed { margin: 1.8rem 0; overflow-x: auto; font-family: var(--sans); }
+.social-embed .twitter-tweet, .social-embed .fb-post, .social-embed .fb-video { margin: 0 auto !important; max-width: 550px; }
+.social-embed .fb-post, .social-embed .fb-video { display: block; text-align: center; }
+/* Until the post loads (or if it is blocked) only its link shows. */
+.social-embed blockquote { margin: 0 auto; padding: 0.9rem 1.1rem; max-width: 550px; border: 1px solid var(--rule); font-size: 1rem; text-align: left; }
+
 /* Share row */
 .share {
     display: flex;

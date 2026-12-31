@@ -742,3 +742,6 @@ a.pager__link:hover { background: var(--ink); border-color: var(--ink); color: #
 .pc__person-del { position: absolute; top: 0.6rem; right: 0.6rem; border: 0; border-radius: 50%; width: 1.6rem; height: 1.6rem; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.75rem; }
 .pc__fb { margin-top: 1rem; }
 .pc__fb-link { word-break: break-all; }
+
+/* X and Facebook post previews in the news editor (social-embed-editor.js) */
+.social-preview { display: block; width: 100%; max-width: 500px; margin: 0 auto; border: 0; background: #fff; }

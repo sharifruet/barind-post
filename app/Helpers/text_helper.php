@@ -153,7 +153,7 @@ if (! function_exists('paragraphs_to_html')) {
      */
     function paragraphs_to_html(string $text): string
     {
-        if (preg_match('~<(p|div|section|article|ul|ol|h[1-6]|blockquote|br)\b~i', $text) === 1) {
+        if (preg_match('~<(p|div|section|article|ul|ol|h[1-6]|blockquote|figure|br)\b~i', $text) === 1) {
             return $text;   // already HTML
         }
 
@@ -190,6 +190,9 @@ if (! function_exists('render_article_body')) {
         // Plain-text bodies (everything the automation API creates) become paragraphs first;
         // CKEditor HTML passes through untouched.
         $html = paragraphs_to_html($html);
+
+        // X and Facebook posts, stored by the editor as <oembed url="…">.
+        $html = \App\Libraries\SocialEmbed::render($html);
 
         // Colon may sit inside or outside <strong>; CKEditor may emit &nbsp;.
         $pattern = '~<blockquote>\s*<p>\s*<strong>\s*আরও\s*প(?:ড়|ড়)ুন\s*[:：]?\s*</strong>\s*[:：]?(?:\s|&nbsp;)*'

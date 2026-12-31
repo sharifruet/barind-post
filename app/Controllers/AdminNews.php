@@ -449,4 +449,20 @@ class AdminNews extends BaseAdminController
 
         return $this->response->setJSON($out);
     }
+
+    /**
+     * "Embed post" dialog: turn a pasted X/Facebook link or embed code into the clean
+     * address the editor stores, following Facebook's short share links.
+     */
+    public function socialEmbed()
+    {
+        $post = \App\Libraries\SocialEmbed::resolve(mb_substr((string) $this->request->getPost('link'), 0, 10000));
+        if ($post === null) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'error' => 'This is not a post that can be embedded. For a Facebook share link, open the post in a browser and copy the address from the address bar.',
+            ]);
+        }
+
+        return $this->response->setJSON($post);
+    }
 }

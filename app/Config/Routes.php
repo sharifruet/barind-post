@@ -40,6 +40,7 @@ $routes->post('/admin/photo-card-generator/facebook', 'AdminPhotoCards::postToFa
 
 // Add route for listing news images
 $routes->get('/admin/news/search', 'AdminNews::newsSearch');
+$routes->post('/admin/news/embed', 'AdminNews::socialEmbed');
 
 // Admin incoming queue — review/publish/discard automation drafts (AdminIncoming)
 $routes->get('/admin/incoming', 'AdminIncoming::index', ['filter' => 'role:admin,editor,sub-editor']);

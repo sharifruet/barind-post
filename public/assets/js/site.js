@@ -129,4 +129,43 @@
         wireBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         wireBtn.textContent = open ? 'কম দেখুন' : 'সব খবর দেখুন';
     });
+
+    /* Posts from X and Facebook: load each site's script only on pages that have one,
+       when the reader gets near it. */
+    var posts = document.querySelectorAll('.twitter-tweet, .fb-post, .fb-video');
+    var loaded = {};
+    function loadScript(src) {
+        if (loaded[src]) return;
+        loaded[src] = true;
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        document.body.appendChild(s);
+    }
+    function showPost(el) {
+        if (el.classList.contains('twitter-tweet')) loadScript('https://platform.twitter.com/widgets.js');
+        else loadScript('https://connect.facebook.net/bn_IN/sdk.js#xfbml=1&version=v21.0');
+    }
+    if (posts.length) {
+        posts.forEach(function (el) {
+            if (el.classList.contains('twitter-tweet')) {
+                if (root.getAttribute('data-theme') === 'dark') el.setAttribute('data-theme', 'dark');
+            } else {
+                // Facebook accepts 350-750px.
+                el.setAttribute('data-width', Math.max(350, Math.min(500, el.parentNode.clientWidth)));
+            }
+        });
+        if ('IntersectionObserver' in window) {
+            var nearby = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) return;
+                    nearby.unobserve(entry.target);
+                    showPost(entry.target);
+                });
+            }, { rootMargin: '800px 0px' });
+            posts.forEach(function (el) { nearby.observe(el); });
+        } else {
+            posts.forEach(showPost);
+        }
+    }
 })();

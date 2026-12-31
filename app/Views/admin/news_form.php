@@ -157,6 +157,9 @@ $v = static fn (string $key, $default = '') => $isEdit ? esc($news[$key] ?? $def
                     <button type="button" id="addRelatedBtn" class="btn btn-secondary btn-sm">
                         <i class="fas fa-link me-1"></i> Link a story
                     </button>
+                    <button type="button" id="addSocialBtn" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-share-nodes me-1"></i> Embed post
+                    </button>
                     <button type="button" id="addHtmlBtn" class="btn btn-secondary btn-sm">
                         <i class="fas fa-code me-1"></i> Embed HTML
                     </button>
@@ -166,6 +169,7 @@ $v = static fn (string $key, $default = '') => $isEdit ? esc($news[$key] ?? $def
                 <div id="ckeditor-container">
                     <textarea name="content" id="content" class="form-control" rows="15" required tabindex="0" style="display: none;"><?= $v('content') ?></textarea>
                 </div>
+                <div class="form-text">Paste a link to an X or Facebook post on its own line to show the post in the story.</div>
                 <div class="invalid-feedback">Please write the story before saving.</div>
             </div>
         </div>
@@ -358,6 +362,28 @@ $v = static fn (string $key, $default = '') => $isEdit ? esc($news[$key] ?? $def
 </div>
 
 <!-- Link a story: insert another article's title + link into the body -->
+<div class="modal fade" id="socialEmbedModal" tabindex="-1" aria-labelledby="socialEmbedModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="socialEmbedModalLabel">Embed a post from X or Facebook</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="socialEmbedInput">Post link or embed code</label>
+                <input type="text" id="socialEmbedInput" class="form-control" placeholder="https://x.com/… or https://www.facebook.com/…" autocomplete="off">
+                <div class="form-text" id="socialEmbedStatus" aria-live="polite"></div>
+                <div class="mt-3" id="socialEmbedPreview"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="socialEmbedInsert" disabled>Insert post</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="<?= asset_url('assets/js/social-embed-editor.js') ?>"></script>
+
 <div class="modal fade" id="relatedStoryModal" tabindex="-1" aria-labelledby="relatedStoryModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
@@ -863,241 +889,6 @@ function removeImagePreview() {
 
 <!-- CKEditor 5 with multiple fallback sources -->
 <script>
-// Tweet Embed Plugin for CKEditor
-class TweetEmbedPlugin {
-    constructor(editor) {
-        this.editor = editor;
-        this._defineSchema();
-        this._defineConverters();
-        this._addToolbarButton();
-    }
-
-    _defineSchema() {
-        const schema = this.editor.model.schema;
-        
-        schema.register('tweetEmbed', {
-            isObject: true,
-            allowWhere: '$block',
-            allowAttributes: ['tweetUrl', 'tweetId']
-        });
-    }
-
-    _defineConverters() {
-        const conversion = this.editor.conversion;
-        
-        // Downcast converter
-        conversion.for('downcast').elementToElement({
-            model: 'tweetEmbed',
-            view: (modelElement, viewWriter) => {
-                const tweetUrl = modelElement.getAttribute('tweetUrl');
-                const tweetId = modelElement.getAttribute('tweetId');
-                
-                const tweetContainer = viewWriter.createContainerElement('div', {
-                    class: 'tweet-embed-container',
-                    'data-tweet-url': tweetUrl,
-                    'data-tweet-id': tweetId
-                });
-                
-                const tweetEmbed = viewWriter.createRawElement('div', {
-                    class: 'tweet-embed-placeholder'
-                }, function(domElement) {
-                    // Load Twitter widget script if not already loaded
-                    if (!window.twttr) {
-                        const script = document.createElement('script');
-                        script.src = 'https://platform.twitter.com/widgets.js';
-                        script.charset = 'utf-8';
-                        document.head.appendChild(script);
-                    }
-                    
-                    // Create tweet embed
-                    setTimeout(() => {
-                        if (window.twttr && tweetId) {
-                            window.twttr.widgets.createTweet(tweetId, domElement, {
-                                conversation: 'none',
-                                cards: 'visible',
-                                theme: 'light'
-                            });
-                        } else if (tweetUrl) {
-                            // Fallback for URL-based embedding
-                            domElement.innerHTML = `
-                                <div style="border: 1px solid #e1e8ed; border-radius: 8px; padding: 15px; background: #f8f9fa;">
-                                    <div style="display: flex; align-items: center; margin-bottom: 10px;">
-                                        <div style="width: 48px; height: 48px; background: #1da1f2; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 12px;">
-                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
-                                                <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/>
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <div style="font-weight: bold; color: #14171a;">Twitter</div>
-                                            <div style="color: #657786; font-size: 14px;">@twitter</div>
-                                        </div>
-                                    </div>
-                                    <div style="color: #14171a; line-height: 1.4;">
-                                        <a href="${tweetUrl}" target="_blank" style="color: #1da1f2; text-decoration: none;">
-                                            View Tweet on Twitter
-                                        </a>
-                                    </div>
-                                </div>
-                            `;
-                        }
-                    }, 100);
-                });
-                
-                return tweetContainer;
-            }
-        });
-        
-        // Upcast converter
-        conversion.for('upcast').elementToElement({
-            model: 'tweetEmbed',
-            view: {
-                name: 'div',
-                classes: 'tweet-embed-container'
-            }
-        });
-    }
-
-    _addToolbarButton() {
-        const editor = this.editor;
-        
-        editor.ui.componentFactory.add('tweetEmbed', locale => {
-            const view = new editor.ui.ButtonView(locale);
-            
-            view.set({
-                label: 'Embed Tweet',
-                icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>',
-                tooltip: true
-            });
-            
-            view.on('execute', () => {
-                this._showTweetDialog();
-            });
-            
-            return view;
-        });
-    }
-
-    _showTweetDialog() {
-        const editor = this.editor;
-        
-        // Create modal dialog
-        const modal = document.createElement('div');
-        modal.style.cssText = `
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-        `;
-        
-        const dialog = document.createElement('div');
-        dialog.style.cssText = `
-            background: white;
-            padding: 30px;
-            border-radius: 8px;
-            max-width: 500px;
-            width: 90%;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-        `;
-        
-        dialog.innerHTML = `
-            <h3 style="margin-top: 0; color: #333;">Embed Tweet</h3>
-            <p style="color: #666; margin-bottom: 20px;">Enter a Twitter URL or Tweet ID to embed:</p>
-            
-            <div style="margin-bottom: 20px;">
-                <label style="display: block; margin-bottom: 5px; font-weight: bold;">Tweet URL or ID:</label>
-                <input type="text" id="tweetInput" placeholder="https://twitter.com/user/status/123456789 or 123456789" 
-                       style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;">
-            </div>
-            
-            <div style="display: flex; gap: 10px; justify-content: flex-end;">
-                <button id="cancelTweet" style="padding: 8px 16px; border: 1px solid #ddd; background: #f8f9fa; border-radius: 4px; cursor: pointer;">Cancel</button>
-                <button id="embedTweet" style="padding: 8px 16px; background: #1da1f2; color: white; border: none; border-radius: 4px; cursor: pointer;">Embed Tweet</button>
-            </div>
-        `;
-        
-        modal.appendChild(dialog);
-        document.body.appendChild(modal);
-        
-        const input = dialog.querySelector('#tweetInput');
-        const embedBtn = dialog.querySelector('#embedTweet');
-        const cancelBtn = dialog.querySelector('#cancelTweet');
-        
-        // Focus input
-        input.focus();
-        
-        // Handle embed button
-        embedBtn.addEventListener('click', () => {
-            const value = input.value.trim();
-            if (value) {
-                this._insertTweet(value);
-                document.body.removeChild(modal);
-            } else {
-                alert('Please enter a valid Twitter URL or Tweet ID');
-            }
-        });
-        
-        // Handle cancel button
-        cancelBtn.addEventListener('click', () => {
-            document.body.removeChild(modal);
-        });
-        
-        // Handle Enter key
-        input.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                embedBtn.click();
-            }
-        });
-        
-        // Handle Escape key
-        modal.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                document.body.removeChild(modal);
-            }
-        });
-        
-        // Close on outside click
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                document.body.removeChild(modal);
-            }
-        });
-    }
-
-    _insertTweet(value) {
-        const editor = this.editor;
-        
-        // Extract tweet ID from URL or use as ID
-        let tweetId = null;
-        let tweetUrl = value;
-        
-        // Check if it's a URL
-        if (value.includes('twitter.com') || value.includes('x.com')) {
-            const urlMatch = value.match(/\/status\/(\d+)/);
-            if (urlMatch) {
-                tweetId = urlMatch[1];
-            }
-        } else {
-            // Assume it's a tweet ID
-            tweetId = value;
-        }
-        
-        editor.model.change(writer => {
-            const tweetElement = writer.createElement('tweetEmbed', {
-                tweetUrl: tweetUrl,
-                tweetId: tweetId
-            });
-            
-            editor.model.insertContent(tweetElement);
-        });
-    }
-}
-
 // Function to load CKEditor with multiple fallback sources
 function loadCKEditor() {
     const sources = [
@@ -1237,14 +1028,15 @@ function loadCKEditor() {
                     ],
                     resizeUnit: '%'
                 },
-                // Custom plugins - disabled for now to fix loading issue
-                // extraPlugins: [TweetEmbedPlugin]
+                // X and Facebook posts (public/assets/js/social-embed-editor.js)
+                mediaEmbed: window.SocialEmbedEditor ? SocialEmbedEditor.mediaEmbed : {}
             })
                 .then(editor => {
                     console.log('CKEditor initialized successfully');
                     
                     // Store editor instance globally for sync functionality
                     window.ckEditorInstance = editor;
+                    if (window.SocialEmbedEditor) SocialEmbedEditor.attach(editor);
                     
                     // Add custom upload adapter for better debugging
                     editor.plugins.get('FileRepository').createUploadAdapter = function(loader) {
@@ -1330,10 +1122,7 @@ function loadCKEditor() {
 // Load CKEditor when page is ready
 document.addEventListener('DOMContentLoaded', loadCKEditor);
 
-// Tweet embed functionality
 document.addEventListener('DOMContentLoaded', function() {
-    const addTweetBtn = document.getElementById('addTweetBtn');
-    
     const addHtmlBtn = document.getElementById('addHtmlBtn');
     if (addHtmlBtn) {
         addHtmlBtn.addEventListener('click', function() {

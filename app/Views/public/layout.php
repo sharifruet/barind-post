@@ -179,9 +179,6 @@
     <!-- Theme toggle, breaking bar, headline strip, key-point toggles -->
     <script src="<?= asset_url('assets/js/site.js') ?>" defer></script>
 
-    <!-- Twitter Widget Script -->
-    <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
-    
     <script>
         /*
          * Image loading is handled by the browser's native loading="lazy" on the
