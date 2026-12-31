@@ -124,63 +124,80 @@ class NewsModel extends Model
     }
     
     /**
-     * Total views of all articles per calendar month, latest month first; months without views are 0,
-     * except that months before the first recorded view are left out.
-     *
-     * VIEW_RETENTION_MONTHS is the ceiling: cleanupOldViews() deletes anything earlier.
+     * Total views of all articles per calendar month, latest month first, back to the oldest view
+     * still stored (cleanupOldViews() deletes the ones past VIEW_RETENTION_MONTHS). Months without views are 0.
      *
      * @return array<string, int> 'Y-m' => views
      */
-    public function getMonthlyViews(int $months = self::VIEW_RETENTION_MONTHS): array
+    public function getMonthlyViews(): array
     {
-        $thisMonth = new \DateTimeImmutable('first day of this month midnight');
-        $totals    = [];
-        for ($i = 0; $i < $months; $i++) {
-            $totals[$thisMonth->modify("-{$i} months")->format('Y-m')] = 0;
-        }
-
         $rows = \Config\Database::connect()->table('news_views')
                   ->select("DATE_FORMAT(viewed_at, '%Y-%m') AS month, COUNT(*) AS views", false)
-                  ->where('viewed_at >=', array_key_last($totals) . '-01 00:00:00')
                   ->groupBy('month')
                   ->get()
                   ->getResultArray();
 
-        foreach ($rows as $row) {
-            if (isset($totals[$row['month']])) {
-                $totals[$row['month']] = (int) $row['views'];
-            }
-        }
-
-        while (count($totals) > 1 && end($totals) === 0) {
-            array_pop($totals);
-        }
+        $views  = array_map('intval', array_column($rows, 'views', 'month'));
+        $month  = new \DateTimeImmutable('first day of this month midnight');
+        $oldest = $views === [] ? $month->format('Y-m') : min(array_keys($views));
+        $totals = [];
+        do {
+            $key          = $month->format('Y-m');
+            $totals[$key] = $views[$key] ?? 0;
+            $month        = $month->modify('-1 month');
+        } while ($key > $oldest);
 
         return $totals;
     }
 
+    /** Periods of getViewsByCountry(): key => [starts N hours ago, ended N hours ago]. */
+    public const COUNTRY_VIEW_PERIODS = [
+        'last_24h' => [24, 0],
+        'prev_24h' => [48, 24],
+        'last_7d'  => [168, 0],
+        'prev_7d'  => [336, 168],
+        'last_30d' => [720, 0],
+        'prev_30d' => [1440, 720],
+    ];
+
     /**
-     * Views per country over the last $days days, most first; null = unknown.
+     * Views per country in each of COUNTRY_VIEW_PERIODS, most views in the last 30 days first; null = unknown.
      * Null instead of a list while the country_code column is missing.
      *
-     * @return list<array{country: ?string, views: int}>|null
+     * @return list<array<string, int|string|null>>|null 'country' plus one count per period
      */
-    public function getViewsByCountry(int $days = 30): ?array
+    public function getViewsByCountry(): ?array
     {
         $db = \Config\Database::connect();
         if (! $db->fieldExists('country_code', 'news_views')) {
             return null;
         }
 
-        $rows = $db->table('news_views')
-                   ->select('country_code AS country, COUNT(*) AS views')
-                   ->where('viewed_at >=', date('Y-m-d H:i:s', strtotime("-{$days} days")))
-                   ->groupBy('country_code')
-                   ->orderBy('views', 'DESC')
-                   ->get()
-                   ->getResultArray();
+        $now     = new \DateTimeImmutable();
+        $ago     = static fn (int $hours): string => $now->modify("-{$hours} hours")->format('Y-m-d H:i:s');
+        $builder = $db->table('news_views')->select('country_code AS country');
+        foreach (self::COUNTRY_VIEW_PERIODS as $key => [$from, $to]) {
+            $in = 'viewed_at >= ' . $db->escape($ago($from));
+            if ($to > 0) {
+                $in .= ' AND viewed_at < ' . $db->escape($ago($to));
+            }
+            $builder->select("SUM(CASE WHEN {$in} THEN 1 ELSE 0 END) AS {$key}", false);
+        }
 
-        return array_map(static fn (array $r): array => ['country' => $r['country'], 'views' => (int) $r['views']], $rows);
+        $rows = $builder->where('viewed_at >=', $ago(max(array_column(self::COUNTRY_VIEW_PERIODS, 0))))
+                        ->groupBy('country_code')
+                        ->orderBy('last_30d', 'DESC')
+                        ->orderBy('prev_30d', 'DESC')
+                        ->get()
+                        ->getResultArray();
+
+        return array_map(static function (array $row): array {
+            foreach (array_keys(self::COUNTRY_VIEW_PERIODS) as $key) {
+                $row[$key] = (int) $row[$key];
+            }
+
+            return $row;
+        }, $rows);
     }
 
     /**

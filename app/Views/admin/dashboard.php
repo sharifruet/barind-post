@@ -73,7 +73,7 @@ $title      = 'Dashboard';
 <section class="panel mt-3" aria-labelledby="monthlyViewsTitle">
     <div class="panel__head">
         <h2 class="panel__title" id="monthlyViewsTitle">Views per month</h2>
-        <span class="panel__hint">All articles, last <?= count($monthlyViews) ?> months, latest first</span>
+        <span class="panel__hint">All articles, <?= count($monthlyViews) ?> <?= count($monthlyViews) === 1 ? 'month' : 'months' ?> on record, latest first</span>
     </div>
     <div class="panel__body">
         <ol class="month-chart">
@@ -95,40 +95,73 @@ $title      = 'Dashboard';
 
 <?php if (($countryViews ?? null) !== null): ?>
 <?php
-    $countryTotal = array_sum(array_column($countryViews, 'views'));
-    $countryTop   = array_slice($countryViews, 0, 10);
-    $countryRest  = $countryTotal - array_sum(array_column($countryTop, 'views'));
+    $periods = [
+        'last_24h' => 'Last 24 hours',
+        'prev_24h' => 'Previous 24 hours',
+        'last_7d'  => 'Last 7 days',
+        'prev_7d'  => 'Previous 7 days',
+        'last_30d' => 'Last 30 days',
+        'prev_30d' => 'Previous 30 days',
+    ];
+    $countryTotals = [];
+    $countryRest   = [];
+    foreach ($periods as $key => $label) {
+        $countryTotals[$key] = array_sum(array_column($countryViews, $key));
+        $countryRest[$key]   = array_sum(array_column(array_slice($countryViews, 10), $key));
+    }
+    $countryRows = [];
+    foreach (array_slice($countryViews, 0, 10) as $row) {
+        $name          = $row['country'] === null ? 'Unknown' : \Locale::getDisplayRegion('-' . $row['country'], 'en');
+        $countryRows[] = [$name, $row];
+    }
+    if (array_sum($countryRest) > 0) {
+        $countryRows[] = ['Other countries', $countryRest];
+    }
 ?>
 <section class="panel mt-3" aria-labelledby="countryViewsTitle">
     <div class="panel__head">
         <h2 class="panel__title" id="countryViewsTitle">Views by country</h2>
-        <span class="panel__hint">All articles, last 30 days</span>
+        <span class="panel__hint">All articles, top 10 by the last 30 days; % is the share of that period</span>
     </div>
     <div class="panel__body">
-        <?php if ($countryTotal === 0): ?>
-            <p class="mb-0">No views in the last 30 days.</p>
+        <?php if ($countryRows === []): ?>
+            <p class="mb-0">No views in the last 60 days.</p>
         <?php else: ?>
+            <div class="table-responsive">
             <table class="table table-sm mb-2">
                 <thead>
-                    <tr><th scope="col">Country</th><th scope="col" class="text-end">Views</th><th scope="col" class="text-end">Share</th></tr>
+                    <tr>
+                        <th scope="col">Country</th>
+                        <?php foreach ($periods as $label): ?>
+                            <th scope="col" class="text-end"><?= $label ?></th>
+                        <?php endforeach; ?>
+                    </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($countryTop as $row): ?>
+                    <?php foreach ($countryRows as [$name, $counts]): ?>
                         <tr>
-                            <td><?= $row['country'] === null ? 'Unknown' : esc(\Locale::getDisplayRegion('-' . $row['country'], 'en')) ?></td>
-                            <td class="text-end"><?= number_format($row['views']) ?></td>
-                            <td class="text-end"><?= number_format($row['views'] / $countryTotal * 100, 1) ?>%</td>
+                            <th scope="row" class="fw-normal"><?= esc($name) ?></th>
+                            <?php foreach ($periods as $key => $label): ?>
+                                <td class="text-end text-nowrap">
+                                    <?= number_format($counts[$key]) ?>
+                                    <?php if ($counts[$key] > 0): ?>
+                                        <small class="text-muted"><?= number_format($counts[$key] / $countryTotals[$key] * 100, 1) ?>%</small>
+                                    <?php endif; ?>
+                                </td>
+                            <?php endforeach; ?>
                         </tr>
                     <?php endforeach; ?>
-                    <?php if ($countryRest > 0): ?>
-                        <tr>
-                            <td>Other countries</td>
-                            <td class="text-end"><?= number_format($countryRest) ?></td>
-                            <td class="text-end"><?= number_format($countryRest / $countryTotal * 100, 1) ?>%</td>
-                        </tr>
-                    <?php endif; ?>
                 </tbody>
+                <tfoot>
+                    <tr>
+                        <th scope="row">All countries</th>
+                        <?php foreach ($countryTotals as $total): ?>
+                            <td class="text-end fw-bold"><?= number_format($total) ?></td>
+                        <?php endforeach; ?>
+                    </tr>
+                </tfoot>
             </table>
+            </div>
         <?php endif; ?>
         <p class="panel__hint mb-0">
             “Unknown” includes views counted before countries were recorded.
