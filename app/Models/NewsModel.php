@@ -4,6 +4,9 @@ use CodeIgniter\Model;
 
 class NewsModel extends Model
 {
+    /** How long individual views (news_views) are kept: two years. */
+    public const VIEW_RETENTION_MONTHS = 24;
+
     protected $table = 'news';
     protected $primaryKey = 'id';
     protected $allowedFields = [
@@ -121,14 +124,14 @@ class NewsModel extends Model
     }
     
     /**
-     * Total views of all articles per calendar month, latest month first; months without views are 0.
+     * Total views of all articles per calendar month, latest month first; months without views are 0,
+     * except that months before the first recorded view are left out.
      *
-     * Six months is the ceiling, not a preference: cleanupOldViews() deletes rows older than six
-     * months, so any earlier month would show a partial, shrinking total.
+     * VIEW_RETENTION_MONTHS is the ceiling: cleanupOldViews() deletes anything earlier.
      *
      * @return array<string, int> 'Y-m' => views
      */
-    public function getMonthlyViews(int $months = 6): array
+    public function getMonthlyViews(int $months = self::VIEW_RETENTION_MONTHS): array
     {
         $thisMonth = new \DateTimeImmutable('first day of this month midnight');
         $totals    = [];
@@ -147,6 +150,10 @@ class NewsModel extends Model
             if (isset($totals[$row['month']])) {
                 $totals[$row['month']] = (int) $row['views'];
             }
+        }
+
+        while (count($totals) > 1 && end($totals) === 0) {
+            array_pop($totals);
         }
 
         return $totals;
@@ -210,7 +217,7 @@ class NewsModel extends Model
             }
             $db->table('news_views')->insert($row);
             
-            // Occasionally clean up old view records (keep only last 6 months)
+            // Occasionally clean up old view records (see VIEW_RETENTION_MONTHS)
             if (rand(1, 100) == 1) { // 1% chance to run cleanup
                 $this->cleanupOldViews();
             }
@@ -414,15 +421,18 @@ class NewsModel extends Model
     }
     
     /**
-     * Clean up old view records to keep database optimized
+     * Delete view records from before the last VIEW_RETENTION_MONTHS calendar months. The cut-off is
+     * the start of a month, so every month getMonthlyViews() shows is complete.
      */
     private function cleanupOldViews()
     {
         $db = \Config\Database::connect();
-        $sixMonthsAgo = date('Y-m-d H:i:s', strtotime('-6 months'));
-        
+        $cutoff = (new \DateTimeImmutable('first day of this month midnight'))
+            ->modify('-' . self::VIEW_RETENTION_MONTHS . ' months')
+            ->format('Y-m-d H:i:s');
+
         $db->table('news_views')
-           ->where('viewed_at <', $sixMonthsAgo)
+           ->where('viewed_at <', $cutoff)
            ->delete();
     }
 

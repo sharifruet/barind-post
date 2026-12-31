@@ -225,7 +225,7 @@ Also needed on the server:
 3. The country file: `php spark geo:update`, then monthly from a cron job. Without shell access, run it
    locally and upload `writable/geo/country.mmdb`.
 
-Views counted earlier keep their plain IP until the six-month cleanup removes them.
+Views counted earlier keep their plain IP until the two-year cleanup removes them (`NewsModel::VIEW_RETENTION_MONTHS`).
 
 ## 2026-12-31-000002 — reader's user agent on article views
 Stores the browser string with each counted view, cut to 255 characters. Until the column exists views
