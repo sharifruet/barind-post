@@ -57,7 +57,7 @@ $publisher        = config('SiteInfo');
 
             <div class="col-lg-3 col-md-5">
                 <div class="site-footer__head">প্রতিষ্ঠান</div>
-                <ul class="site-footer__links">
+                <ul class="site-footer__links site-footer__links--pages">
                     <li><a href="/barind-post">আমাদের সম্পর্কে</a></li>
                     <li><a href="/contact">যোগাযোগ</a></li>
                     <li><a href="/ads">বিজ্ঞাপন</a></li>

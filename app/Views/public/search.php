@@ -14,8 +14,13 @@ $robots = 'noindex, follow'; // result pages are thin and endless: keep them out
             <p class="page-head__note"><?= esc(bn_number(count($news))) ?>টি ফলাফল পাওয়া গেছে</p>
         <?php else: ?>
             <h1 class="page-head__title">সংবাদ খুঁজুন</h1>
-            <p class="page-head__note">অনুসন্ধান করতে উপরের বক্সে শব্দ লিখুন</p>
+            <p class="page-head__note">শব্দ লিখে খুঁজুন, অথবা নিচের বিভাগ থেকে পড়ুন</p>
         <?php endif; ?>
+        <?php // The header's search box is hidden on phones; this one takes its place there. ?>
+        <form class="searchbox searchbox--page" method="get" action="/search" role="search">
+            <input type="search" name="q" placeholder="সংবাদ খুঁজুন…" aria-label="সংবাদ খুঁজুন" value="<?= esc($query ?? '', 'attr') ?>">
+            <button type="submit" aria-label="খুঁজুন"><i class="fas fa-search"></i></button>
+        </form>
     </div>
 
     <?php if ($query && ! empty($news)): ?>

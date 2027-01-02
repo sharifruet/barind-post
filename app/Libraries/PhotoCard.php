@@ -6,13 +6,13 @@ use RuntimeException;
 
 /**
  * Server-side share card (GD), 1200×630: the Open Graph image for articles that have
- * no photo and no editor-made card (PublicSite::ogImage → /og/{id}.png).
+ * no photo and no editor-made card (PublicSite::ogImage → /og/{id}.png), and the site's
+ * own card (renderSite → public/assets/img/share-default.png).
  *
- * GD only shapes Bangla when libgd was built with libraqm, which PHP's bundled GD
- * (Docker, cPanel) is not: pre-base vowels land after their consonant and conjuncts
- * fall apart. So this renderer checks at runtime (canShapeBengali) and, without a
- * shaping engine, draws a brand card with no Bangla text at all rather than a
- * garbled headline. The professional cards are drawn in the browser instead
+ * GD cannot shape Bangla itself (pre-base vowels land after their consonant, conjuncts
+ * fall apart), so all Bangla goes through BanglaCardText, whose glyphs were shaped ahead
+ * of time. Without that font or its map the card carries no Bangla at all, never a garbled
+ * headline. The designed cards for Facebook posts are drawn in the browser instead
  * (public/assets/js/photo-card.js) and saved by admin → Photo Cards.
  */
 class PhotoCard
@@ -20,8 +20,15 @@ class PhotoCard
     public const WIDTH  = 1200;
     public const HEIGHT = 630;
 
-    private const INK    = [20, 20, 15];
-    private const ACCENT = [200, 16, 46];
+    /** Raise when the design changes: it is part of the image URL, so Facebook and WhatsApp fetch the new card. */
+    public const VERSION = 2;
+
+    // The light theme's tokens (theme.css), so the card looks like the site.
+    private const PAPER  = [247, 245, 240];
+    private const INK    = [28, 28, 26];
+    private const MUTED  = [91, 97, 105];
+    private const RULE   = [214, 209, 198];
+    private const ACCENT = [15, 92, 99];
 
     /**
      * @param array  $news     id, title, category_name, published_at, image_url
@@ -31,97 +38,149 @@ class PhotoCard
      */
     public function render(array $news, string $template = 'default'): string
     {
-        if (! extension_loaded('gd')) {
-            throw new RuntimeException('The GD extension is required to render share cards');
-        }
-
-        $w  = self::WIDTH;
-        $h  = self::HEIGHT;
-        $im = imagecreatetruecolor($w, $h);
-        imagealphablending($im, true);
-        $ink    = imagecolorallocate($im, ...self::INK);
-        $accent = imagecolorallocate($im, ...self::ACCENT);
-        $white  = imagecolorallocate($im, 255, 255, 255);
-        $soft   = imagecolorallocate($im, 205, 205, 200);
-        imagefill($im, 0, 0, $ink);
-
-        $photo = $this->loadPhoto($news['image_url'] ?? null);
+        $w      = self::WIDTH;
+        $h      = self::HEIGHT;
+        $margin = 64;
+        $im     = $this->canvas();
+        $photo  = $this->loadPhoto($news['image_url'] ?? null);
         if ($photo !== null) {
             $this->drawCover($im, $photo, $w, $h);
             imagedestroy($photo);
             $this->shade($im, $w, $h);
         }
+        $onPhoto = $photo !== null;
+        $ink     = $onPhoto ? $this->color($im, [255, 255, 255]) : $this->color($im, self::INK);
+        $muted   = $onPhoto ? $this->color($im, [225, 225, 220]) : $this->color($im, self::MUTED);
+        $accent  = $onPhoto ? $ink : $this->color($im, self::ACCENT);
+        imagefilledrectangle($im, 0, 0, $w, 13, $this->color($im, self::ACCENT));
 
-        imagefilledrectangle($im, 0, 0, $w, 10, $accent);
-
-        $sans   = self::fontPath('NotoSansBengali-Bold.ttf');
-        $serif  = self::fontPath('NotoSerifBengali-Bold.ttf');
-        $shaped = $sans !== null && self::canShapeBengali($sans);
-        $site   = config('SiteInfo');
-        $host   = self::host();
-        $handle = '@' . (basename(rtrim((string) $site->facebook, '/')) ?: 'barindpost');
-        $margin = 56;
-        $logo   = $this->loadLogo();
-
-        $ruleY = $h - $margin - 46;
-        imagefilledrectangle($im, $margin, $ruleY, $w - $margin, $ruleY + 1, imagecolorallocatealpha($im, 255, 255, 255, 90));
-
-        if ($sans !== null && $serif !== null && $shaped) {
-            // Brand row: logo chip + wordmark, then the headline above the footer.
-            $x    = $margin;
-            $chip = 72;
-            if ($logo !== null) {
-                imagecopyresampled($im, $logo, $x, $margin, 0, 0, $chip, $chip, imagesx($logo), imagesy($logo));
-                $x += $chip + 20;
-            }
-            imagettftext($im, 26, 0, $x, $margin + 48, $white, $sans, (string) $site->siteName);
-
-            $bottom = $ruleY - 36;
-            $fit    = $this->fit((string) ($news['title'] ?? ''), $serif, $w - 2 * $margin, 3, 54, 34);
-            $lineH  = (int) round($fit['size'] * 1.42);
-            $top    = $bottom - count($fit['lines']) * $lineH;
-            $y      = $top + (int) round($fit['size'] * 0.9);
-            foreach ($fit['lines'] as $line) {
-                imagettftext($im, $fit['size'], 0, $margin, $y, $white, $serif, $line);
-                $y += $lineH;
-            }
-            $kicker = trim((string) ($news['category_name'] ?? ''));
-            if ($kicker !== '') {
-                imagefilledrectangle($im, $margin, $top - 58, $margin + 56, $top - 52, $accent);
-                imagettftext($im, 22, 0, $margin, $top - 18, $accent, $sans, $kicker);
-            }
-            $date  = bangla_date($news['published_at'] ?? null) ?? '';
-            $right = $host;
-        } else {
-            // No shaping engine: a Bangla headline would come out garbled, so this is a brand
-            // card — the logo centred with the site address beneath it, nothing in Bangla.
-            $size = 180;
-            $top  = intdiv($h, 2) - 140;
-            if ($logo !== null) {
-                imagecopyresampled($im, $logo, intdiv($w - $size, 2), $top, 0, 0, $size, $size, imagesx($logo), imagesy($logo));
-            }
-            imagefilledrectangle($im, intdiv($w - 72, 2), $top + $size + 28, intdiv($w + 72, 2), $top + $size + 34, $accent);
-            if ($sans !== null) {
-                $box = imagettfbbox(40, 0, $sans, $host);
-                imagettftext($im, 40, 0, intdiv($w - abs($box[2] - $box[0]), 2), $top + $size + 96, $white, $sans, $host);
-            }
-            $date  = ! empty($news['published_at']) && ($ts = strtotime((string) $news['published_at'])) !== false ? date('d.m.Y', $ts) : '';
-            $right = $handle;
-        }
-        if ($logo !== null) {
-            imagedestroy($logo);
+        $text  = BanglaCardText::create();
+        $title = trim((string) ($news['title'] ?? ''));
+        if ($text === null || $title === '') {
+            return $this->png($this->brand($im, $text, $ink, $muted));
         }
 
-        if ($sans !== null) {
-            if ($date !== '') {
-                imagettftext($im, 19, 0, $margin, $ruleY + 42, $soft, $sans, $date);
+        // Masthead: logo and name.
+        $this->logo($im, $margin, 52, 76);
+        $text->draw($im, (string) config('SiteInfo')->siteName, 44, $margin + 76 + 22, 105, $ink);
+
+        // Footer: date and address.
+        $ruleY = $h - 92;
+        imagefilledrectangle($im, $margin, $ruleY, $w - $margin, $ruleY + 1, $onPhoto ? $muted : $this->color($im, self::RULE));
+        $text->draw($im, bangla_date($news['published_at'] ?? null) ?? '', 28, $margin, $ruleY + 52, $muted);
+        $host = self::host();
+        $text->draw($im, $host, 28, $w - $margin - $text->width($host, 28), $ruleY + 52, $accent);
+
+        // Headline: the largest size that fits three lines, centred in the space between.
+        for ($size = 84; $size > 56; $size -= 4) {
+            // Three lines need a smaller size to keep their distance from the masthead and the footer.
+            if (! $text->wrap($title, $size, $w - 2 * $margin, $size > 72 ? 2 : 3)[1]) {
+                break;
             }
-            $box = imagettfbbox(19, 0, $sans, $right);
-            imagettftext($im, 19, 0, $w - $margin - abs($box[2] - $box[0]), $ruleY + 42, $soft, $sans, $right);
+        }
+        [$lines]  = $text->wrap($title, $size, $w - 2 * $margin, 3);
+        $lineH    = (int) round($size * 1.34);
+        $category = trim((string) ($news['category_name'] ?? ''));
+        $blockH   = count($lines) * $lineH + ($category === '' ? 0 : 56);
+        $y        = 152 + intdiv($ruleY - 152 - $blockH, 2);
+        if ($category !== '') {
+            imagefilledrectangle($im, $margin, $y + 6, $margin + 8, $y + 38, $accent);
+            $text->draw($im, $category, 32, $margin + 24, $y + 34, $accent);
+            $y += 56;
+        }
+        foreach ($lines as $line) {
+            $text->draw($im, $line, $size, $margin, $y + $size * 0.96, $ink);
+            $y += $lineH;
         }
 
+        return $this->png($im);
+    }
+
+    /** The site's own card: front page, sections and every page without an image of its own. */
+    public function renderSite(?string $host = null): string
+    {
+        $im = $this->canvas();
+        imagefilledrectangle($im, 0, 0, self::WIDTH, 13, $this->color($im, self::ACCENT));
+
+        return $this->png($this->brand($im, BanglaCardText::create(), $this->color($im, self::INK), $this->color($im, self::MUTED), $host));
+    }
+
+    /**
+     * An article's own photo as a 1200×630 JPEG. Chat apps drop heavy previews (WhatsApp at about
+     * 600 KB) and crop to this shape anyway. Null when there is no readable local photo.
+     */
+    public function renderPhoto(?string $imageUrl): ?string
+    {
+        $photo = $this->loadPhoto($imageUrl);
+        if ($photo === null) {
+            return null;
+        }
+        $im = $this->canvas();
+        $this->drawCover($im, $photo, self::WIDTH, self::HEIGHT);
+        imagedestroy($photo);
         ob_start();
-        imagepng($im);
+        imageinterlace($im, true);
+        imagejpeg($im, null, 82);
+        $jpeg = (string) ob_get_clean();
+        imagedestroy($im);
+
+        return $jpeg;
+    }
+
+    /** Logo, name and address in the middle, inside the square that chat apps crop to. */
+    private function brand(\GdImage $im, ?BanglaCardText $text, int $ink, int $muted, ?string $host = null): \GdImage
+    {
+        $middle = intdiv(self::WIDTH, 2);
+        if ($text === null) {
+            $this->logo($im, $middle - 110, 205, 220);
+
+            return $im;
+        }
+        $this->logo($im, $middle - 75, 120, 150);
+        $centre = static function (string $line, int $size, int $y, int $color) use ($im, $text, $middle): void {
+            $text->draw($im, $line, $size, $middle - $text->width($line, $size) / 2, $y, $color);
+        };
+        $centre((string) config('SiteInfo')->siteName, 92, 380, $ink);
+        $centre('রাজশাহী ও বরেন্দ্র অঞ্চলের খবর', 36, 448, $muted);
+        $centre($host ?? self::host(), 32, 530, $this->color($im, self::ACCENT));
+
+        return $im;
+    }
+
+    private function canvas(): \GdImage
+    {
+        if (! extension_loaded('gd')) {
+            throw new RuntimeException('The GD extension is required to render share cards');
+        }
+        $im = imagecreatetruecolor(self::WIDTH, self::HEIGHT);
+        imagealphablending($im, true);
+        imagefill($im, 0, 0, $this->color($im, self::PAPER));
+
+        return $im;
+    }
+
+    /** @param array{0: int, 1: int, 2: int} $rgb */
+    private function color(\GdImage $im, array $rgb): int
+    {
+        return (int) imagecolorallocate($im, ...$rgb);
+    }
+
+    /** The logo on its own light square: its black arrow would vanish on a dark photo. */
+    private function logo(\GdImage $im, int $x, int $y, int $size): void
+    {
+        $logo = $this->loadLogo();
+        if ($logo === null) {
+            return;
+        }
+        imagefilledrectangle($im, $x, $y, $x + $size - 1, $y + $size - 1, $this->color($im, self::PAPER));
+        imagecopyresampled($im, $logo, $x, $y, 0, 0, $size, $size, imagesx($logo), imagesy($logo));
+        imagedestroy($logo);
+    }
+
+    private function png(\GdImage $im): string
+    {
+        ob_start();
+        imagepng($im, null, 9);
         $png = (string) ob_get_clean();
         imagedestroy($im);
 
@@ -134,95 +193,6 @@ class PhotoCard
         $path = ROOTPATH . 'public/assets/fonts/' . $file;
 
         return is_file($path) ? $path : null;
-    }
-
-    /**
-     * Does this GD shape Bangla? "কি" must draw the vowel sign ি before the ক; GD without
-     * a shaping engine draws the ক first, so the leading ink columns of "কি" and "ক" match.
-     */
-    public static function canShapeBengali(?string $font = null): bool
-    {
-        static $memo = [];
-
-        $font ??= self::fontPath('NotoSansBengali-Bold.ttf');
-        if ($font === null || ! is_file($font) || ! function_exists('imagettftext')) {
-            return false;
-        }
-        if (! array_key_exists($font, $memo)) {
-            $memo[$font] = self::leadingInk('কি', $font) !== self::leadingInk('ক', $font);
-        }
-
-        return $memo[$font];
-    }
-
-    /** Dark-pixel count per column for the first 26 columns of the rendered text. */
-    private static function leadingInk(string $text, string $font): string
-    {
-        $im = imagecreatetruecolor(160, 90);
-        imagefill($im, 0, 0, imagecolorallocate($im, 255, 255, 255));
-        imagettftext($im, 36, 0, 8, 62, imagecolorallocate($im, 0, 0, 0), $font, $text);
-        $columns = '';
-        for ($x = 0; $x < 26; $x++) {
-            $dark = 0;
-            for ($y = 0; $y < 90; $y++) {
-                if ((imagecolorat($im, $x, $y) & 0xFF) < 128) {
-                    $dark++;
-                }
-            }
-            $columns .= chr(min(255, $dark));
-        }
-        imagedestroy($im);
-
-        return $columns;
-    }
-
-    /** Largest size (max → min) at which the text wraps into at most $maxLines lines. */
-    private function fit(string $text, string $font, int $maxWidth, int $maxLines, int $maxSize, int $minSize): array
-    {
-        $lines = [];
-        for ($size = $maxSize; $size >= $minSize; $size -= 2) {
-            [$lines, $overflow] = $this->wrap($text, $font, $size, $maxWidth, $maxLines);
-            if (! $overflow) {
-                return ['size' => $size, 'lines' => $lines];
-            }
-        }
-
-        return ['size' => $minSize, 'lines' => $lines];
-    }
-
-    /** @return array{0: list<string>, 1: bool} lines and whether text was cut (last line then ends in …) */
-    private function wrap(string $text, string $font, int $size, int $maxWidth, int $maxLines): array
-    {
-        $width = fn (string $s): int => ($b = imagettfbbox($size, 0, $font, $s)) ? abs($b[2] - $b[0]) : PHP_INT_MAX;
-        $words = preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $lines = [];
-        $line  = '';
-        $cut   = false;
-        foreach ($words as $word) {
-            $candidate = $line === '' ? $word : $line . ' ' . $word;
-            if ($line !== '' && $width($candidate) > $maxWidth) {
-                $lines[] = $line;
-                $line    = $word;
-                if (count($lines) === $maxLines) {
-                    $cut = true;
-                    break;
-                }
-            } else {
-                $line = $candidate;
-            }
-        }
-        if (! $cut && $line !== '') {
-            $lines[] = $line;
-        }
-        if ($cut) {
-            $last = $lines[$maxLines - 1];
-            while ($last !== '' && $width($last . '…') > $maxWidth) {
-                $last = (string) preg_replace('/\s*\S+$/u', '', $last);
-            }
-            $lines[$maxLines - 1] = $last . '…';
-        }
-
-        return [$lines, $cut];
     }
 
     /** @return \GdImage|null */
@@ -250,7 +220,7 @@ class PhotoCard
         return $im === false ? null : $im;
     }
 
-    /** Scale-to-cover the photo into the canvas, cropping around the centre. */
+    /** Scale-to-cover the photo into the canvas; a tall photo loses more at the bottom, as faces are near the top. */
     private function drawCover($im, $photo, int $w, int $h): void
     {
         $pw    = imagesx($photo);
@@ -258,7 +228,7 @@ class PhotoCard
         $scale = max($w / $pw, $h / $ph);
         $sw    = (int) round($w / $scale);
         $sh    = (int) round($h / $scale);
-        imagecopyresampled($im, $photo, 0, 0, intdiv($pw - $sw, 2), intdiv($ph - $sh, 2), $w, $h, $sw, $sh);
+        imagecopyresampled($im, $photo, 0, 0, intdiv($pw - $sw, 2), intdiv($ph - $sh, 3), $w, $h, $sw, $sh);
     }
 
     /** Ink gradients over the top and lower parts so text stays readable on any photo. */

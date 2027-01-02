@@ -48,8 +48,16 @@ $customScripts = '<script type="application/ld+json">'
     . json_encode($structured_data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_HEX_TAG)
     . '</script>';
 
-$shareUrl   = urlencode(current_url());
-$shareTitle = urlencode($news['title']);
+// Facebook shows the publish time and section from these.
+$og_article = array_filter([
+    'published_time' => $publishedIso,
+    'modified_time'  => date('c', $modifiedTs),
+    'section'        => count($crumbs) === 3 ? $crumbs[1]['name'] : '',
+]);
+
+// rawurlencode: WhatsApp shows the + that urlencode() writes for a space.
+$shareUrl   = rawurlencode(current_url());
+$shareTitle = rawurlencode($news['title']);
 $readTime   = reading_time($news);
 
 // Sidebar stories, excluding the current article.
@@ -104,6 +112,7 @@ $railList = array_slice($railStories, 4, 8);
                     <?php endif; ?>
 
                     <div class="share ms-auto">
+                        <button class="share__btn share__btn--native" type="button" id="nativeShareBtn" title="শেয়ার করুন" hidden><i class="fas fa-share-nodes"></i><span>শেয়ার</span></button>
                         <a class="share__btn" target="_blank" rel="noopener" title="ফেসবুকে শেয়ার"
                            href="https://www.facebook.com/sharer/sharer.php?u=<?= $shareUrl ?>"><i class="fab fa-facebook-f"></i></a>
                         <a class="share__btn" target="_blank" rel="noopener" title="এক্স-এ শেয়ার"
@@ -111,7 +120,7 @@ $railList = array_slice($railStories, 4, 8);
                         <a class="share__btn" target="_blank" rel="noopener" title="হোয়াটসঅ্যাপে শেয়ার"
                            href="https://wa.me/?text=<?= $shareTitle ?>%20<?= $shareUrl ?>"><i class="fab fa-whatsapp"></i></a>
                         <button class="share__btn" type="button" id="copyLinkBtn" title="লিংক কপি করুন"><i class="fas fa-link"></i></button>
-                        <button class="share__btn" type="button" onclick="window.print()" title="প্রিন্ট করুন"><i class="fas fa-print"></i></button>
+                        <button class="share__btn share__btn--print" type="button" onclick="window.print()" title="প্রিন্ট করুন"><i class="fas fa-print"></i></button>
                     </div>
                 </div>
 
@@ -215,6 +224,18 @@ $railList = array_slice($railStories, 4, 8);
 </div>
 
 <script>
+// The phone's own share sheet: Messenger, WhatsApp, Telegram, SMS and the rest.
+(function () {
+    var btn = document.getElementById('nativeShareBtn');
+    if (!btn || !navigator.share) return;
+    btn.hidden = false;
+    btn.addEventListener('click', function () {
+        navigator.share({
+            title: <?= json_encode($news['title'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>,
+            url: <?= json_encode(current_url(), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>
+        }).catch(function () {}); // closed without sharing
+    });
+})();
 document.getElementById('copyLinkBtn')?.addEventListener('click', function () {
     var btn = this;
     navigator.clipboard.writeText(window.location.href).then(function () {
@@ -226,5 +247,5 @@ document.getElementById('copyLinkBtn')?.addEventListener('click', function () {
 <?= $this->endSection() ?>
 <?php
 // Locals do not reach the layout; hand them over after the content so widgets never see them.
-$this->setData(compact('customScripts'));
+$this->setData(compact('customScripts', 'og_article'));
 ?>

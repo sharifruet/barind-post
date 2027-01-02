@@ -1311,6 +1311,63 @@ address.site-footer__blurb a:hover { color: var(--accent); }
     .strip__progress { display: none; }
 }
 
+/* The logo's arrow is black: in the dark theme it needs a light square behind it. */
+:root[data-theme="dark"] .masthead__logo { background: var(--ink); }
+
+.share__btn[hidden] { display: none; }
+.share__btn--native { width: auto; gap: 0.45rem; padding: 0 0.9rem; border-radius: 2rem; font-weight: 600; }
+.searchbox--page { display: none; }
+
+/* --------------------------------------------------------------------------
+   Phones: room for text, targets a thumb can hit
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 767.98px) {
+    /* Latest-headlines strip: it steps by itself, so the headline gets the arrows' room. */
+    .strip__inner { gap: 0.6rem; }
+    .strip__controls [data-strip-prev], .strip__controls [data-strip-next] { display: none; }
+    .strip__controls .iconbtn { width: 40px; height: 40px; }
+    .strip__item time { display: none; }
+
+    /* Article byline and share row */
+    .article__byline { gap: 0.3rem 0.9rem; }
+    .article__byline .sep { display: none; }
+    .article__byline .share { width: 100%; margin: 0.35rem 0 0 !important; }
+    .share__btn { width: 44px; height: 44px; font-size: 1rem; }
+    .share__btn--native { width: auto; flex: 1 0 auto; justify-content: center; }
+    .share__btn--print { display: none; }
+
+    /* The header's search box is hidden here; 16px keeps iOS from zooming in on focus. */
+    .searchbox--page { display: flex; margin-top: 0.9rem; }
+    .searchbox--page input { flex: 1; min-width: 0; width: auto; font-size: 1rem; padding: 0.65rem 0.75rem; }
+    .searchbox--page button { width: 48px; height: 46px; }
+
+    /* One rule between blocks, not two */
+    .page-head { margin-bottom: 1.2rem; }
+    .page-head + .row > :first-child .story--text-first:first-child { border-top: 0; padding-top: 0; }
+    .page-head + .row > :first-child > .row .story--text-first:first-child { border-top: 2px solid var(--ink); padding-top: 0.85rem; }
+    .lead-block { border-bottom: 0; padding-bottom: 0; margin-bottom: 1.5rem; }
+    .grid-ruled { --bs-gutter-x: 0; }
+
+    .chips { gap: 0.55rem; }
+    .chip { font-size: 0.88rem; padding: 0.45rem 0.85rem; }
+
+    /* About, contact, ads, privacy, terms: the page itself is the card */
+    main > .container.py-5 { padding-top: 1.25rem !important; padding-bottom: 1rem !important; }
+    main > .container.py-5 > .row > div > .card.shadow-sm { border: 0; background: transparent; box-shadow: none !important; }
+    main > .container.py-5 > .row > div > .card.shadow-sm > .card-header {
+        padding: 0 0 0.7rem; border-radius: 0; border-bottom: 2px solid var(--rule-dark);
+        background: transparent !important; color: var(--ink) !important;
+    }
+    main > .container.py-5 > .row > div > .card.shadow-sm > .card-body { padding: 1.1rem 0 0; }
+
+    /* Footer */
+    .site-footer__links li { margin: 0; }
+    .site-footer__links a { display: block; padding: 0.5rem 0; }
+    .site-footer__links--pages { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.5rem; }
+    .site-footer__social a { width: 42px; height: 42px; }
+}
+
 /* --------------------------------------------------------------------------
    Print — strip chrome, keep the story
    -------------------------------------------------------------------------- */

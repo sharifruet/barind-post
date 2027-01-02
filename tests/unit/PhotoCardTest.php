@@ -25,14 +25,6 @@ final class PhotoCardTest extends CIUnitTestCase
         $this->assertNull(PhotoCard::fontPath('NoSuchFont.ttf'));
     }
 
-    public function testShapingDetectionAnswersWithoutThrowing(): void
-    {
-        // True only when libgd was built with libraqm; the bundled GD says no. Either way
-        // the renderer must cope, which the render tests below cover.
-        $this->assertIsBool(PhotoCard::canShapeBengali());
-        $this->assertFalse(PhotoCard::canShapeBengali('/nonexistent/font.ttf'));
-    }
-
     public function testAPhotolessArticleRendersAValidCard(): void
     {
         $png = (new PhotoCard())->render([
@@ -58,6 +50,21 @@ final class PhotoCardTest extends CIUnitTestCase
         $this->assertPng($png);
     }
 
+    public function testAPhotoBecomesALightJpegOfTheShareSize(): void
+    {
+        $this->assertNull((new PhotoCard())->renderPhoto('public/uploads/news/does-not-exist.webp'));
+        $this->assertNull((new PhotoCard())->renderPhoto('https://example.com/a.jpg'));
+
+        $jpeg = (new PhotoCard())->renderPhoto('public/logo.png');
+        $size = getimagesizefromstring((string) $jpeg);
+        $this->assertSame([PhotoCard::WIDTH, PhotoCard::HEIGHT, IMAGETYPE_JPEG], [$size[0], $size[1], $size[2]]);
+    }
+
+    public function testTheSiteCardShipsInTheShareSize(): void
+    {
+        $this->assertPng((string) file_get_contents(ROOTPATH . 'public/assets/img/share-default.png'));
+    }
+
     public function testBanglaDate(): void
     {
         $this->assertSame('২২ অক্টোবর ২০২৬', bangla_date('2026-10-22 15:25:00'));
@@ -70,7 +77,12 @@ final class PhotoCardTest extends CIUnitTestCase
     public function testShareImagePrefersTheSavedCardThenThePhotoThenTheGeneratedOne(): void
     {
         $this->assertSame(get_image_url('public/uploads/news/a.webp'), og_image_url(['id' => 5, 'image_url' => 'public/uploads/news/a.webp']));
-        $this->assertSame(base_url('og/5.png'), og_image_url(['id' => 5, 'image_url' => null]));
+        $plain = og_image_url(['id' => 5, 'title' => 'ক', 'image_url' => null]);
+        $this->assertMatchesRegularExpression('~^' . preg_quote(base_url('og/5.png'), '~') . '\?v=[0-9a-f]{8}$~', $plain);
+        $this->assertNotSame($plain, og_image_url(['id' => 5, 'title' => 'খ', 'image_url' => null]), 'an edited headline needs a new URL');
+
+        // A photo that is really there is shared as the light 1200×630 JPEG.
+        $this->assertStringStartsWith(base_url('og/5.jpg') . '?v=', og_image_url(['id' => 5, 'image_url' => 'public/logo.png']));
 
         // A saved card wins even over the photo, and changes the URL (cache-busting for Facebook's scraper).
         $id   = 999999990 + random_int(0, 9);

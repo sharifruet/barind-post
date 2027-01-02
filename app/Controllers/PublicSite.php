@@ -800,14 +800,44 @@ class PublicSite extends Controller
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }
-        $file = $dir . (int) $id . '-' . substr(md5($news['title'] . '|' . ($news['updated_at'] ?? '') . '|' . ($news['image_url'] ?? '')), 0, 10) . '.png';
+        $file = $dir . (int) $id . '-' . substr(md5(\App\Libraries\PhotoCard::VERSION . '|' . $news['title'] . '|' . ($news['updated_at'] ?? '') . '|' . ($news['image_url'] ?? '')), 0, 10) . '.png';
         if (! is_file($file)) {
+            $category = empty($news['category_id']) ? null : (new \App\Models\CategoryModel())->find($news['category_id']);
+            $news['category_name'] = $category['name'] ?? '';
             file_put_contents($file, (new \App\Libraries\PhotoCard())->render($news, 'default'));
         }
 
         return $this->response
             ->setHeader('Content-Type', 'image/png')
             ->removeHeader('Cache-Control')                       // drop the framework's default no-store
+            ->setHeader('Cache-Control', 'public, max-age=86400')
+            ->setBody((string) file_get_contents($file));
+    }
+
+    /** An article's photo as a light 1200×630 JPEG for link previews, cached under writable/og. */
+    public function ogPhoto($id)
+    {
+        $news = (new \App\Models\NewsModel())->find((int) $id);
+        if (! $news || $news['status'] !== 'published' || empty($news['image_url'])) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $dir = WRITEPATH . 'og/';
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        $file = $dir . (int) $id . '-' . substr(md5(\App\Libraries\PhotoCard::VERSION . '|' . $news['image_url']), 0, 10) . '.jpg';
+        if (! is_file($file)) {
+            $jpeg = (new \App\Libraries\PhotoCard())->renderPhoto($news['image_url']);
+            if ($jpeg === null) {
+                return redirect()->to(get_image_url($news['image_url']));
+            }
+            file_put_contents($file, $jpeg);
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'image/jpeg')
+            ->removeHeader('Cache-Control')
             ->setHeader('Cache-Control', 'public, max-age=86400')
             ->setBody((string) file_get_contents($file));
     }

@@ -82,7 +82,7 @@ final class SeoTagsTest extends CIUnitTestCase
 
         $this->assertStringContainsString('<title>বারিন্দ পোস্ট (Barind Post)', $html);
         $this->assertMatchesRegularExpression('~<meta name="description" content="[^"]*barindpost\.com~', $html);
-        $this->assertStringContainsString('public/logo.png">', $html);
+        $this->assertSiteShareImage($html);
         $this->assertArrayHasKey('WebSite', $this->graph($html));
     }
 
@@ -100,6 +100,27 @@ final class SeoTagsTest extends CIUnitTestCase
         $html = view('public/' . $view, ['tag' => ['name' => 'পদ্মা'], 'news' => [], 'categories' => []]);
 
         $this->assertStringContainsString('<title>' . $title, $html);
+        $this->assertSiteShareImage($html);
+    }
+
+    /** Pages without an image of their own share the site's 1200×630 card. */
+    private function assertSiteShareImage(string $html): void
+    {
+        $html = html_entity_decode($html);
+        $this->assertMatchesRegularExpression('~<meta property="og:image" content="https?://[^"]+/assets/img/share-default\.png\?v=\d+">~', $html);
+        $this->assertStringContainsString('<meta property="og:image:width" content="1200">', $html);
+        $this->assertStringContainsString('<meta name="twitter:card" content="summary_large_image">', $html);
+    }
+
+    public function testArticleShareTags(): void
+    {
+        $html = html_entity_decode($this->renderArticle($this->article(['title' => 'ক খ'])));
+
+        $this->assertStringContainsString('<meta property="article:published_time" content="2026-12-31T09:12:43+06:00">', $html);
+        $this->assertStringContainsString('<meta property="article:section" content="সারাদেশ">', $html);
+        $this->assertStringContainsString('<meta property="og:image" content="https://example.com/og/7.png">', $html);
+        $this->assertStringNotContainsString('og:image:width', $html, 'the size of a foreign image is not known');
+        $this->assertStringContainsString('wa.me/?text=' . rawurlencode('ক খ') . '%20http', $html);
     }
 
     public static function simplePages(): array

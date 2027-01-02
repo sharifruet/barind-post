@@ -28,7 +28,7 @@ admin page ──canvas (photo-card.js)──▶ PNG ──POST save──▶ pu
 | `app/Views/admin/photo_card_generator.php` | Markup, `@font-face` for the shipped fonts, JSON config for the script. |
 | `app/Controllers/AdminPhotoCards.php` | Lists articles; `save()` stores the PNG and optionally sets it as the article's share image; `speakers()`/`saveSpeaker()`/`deleteSpeaker()` manage the saved people; `postToFacebook()` posts it to the Facebook Page. |
 | `app/Config/Facebook.php` | Page ID and Page access token for posting (`facebook.*` in `.env`). |
-| `app/Libraries/PhotoCard.php` | GD fallback for `/og/{id}.png`: a 1200×630 brand card. Draws a Bangla headline only when `canShapeBengali()` says GD can. |
+| `app/Libraries/PhotoCard.php` | GD fallback for `/og/{id}.png`: a 1200×630 headline card, plus `/og/{id}.jpg` (the article photo, resized). Bangla is drawn by `BanglaCardText.php` from letter clusters shaped beforehand with `card-renderer/build-card-font.py`. |
 | `app/Helpers/site_helper.php` | `og_image_url($news)` (saved card → photo → generated card: a card the editor saved as the share image beats the article photo), `photo_card_share_path($id)`. |
 | `public/assets/fonts/` | Noto Serif Bengali 700/800, Noto Sans Bengali 400/600/700 (SIL OFL, `OFL.txt`). Used by the browser (`@font-face`) and by GD. |
 | `public/uploads/photo_cards/` | Saved cards (git-ignored). `og-{id}.png` is article `{id}`'s share image. |
@@ -138,8 +138,8 @@ node -e "…"                           # register public/assets/fonts as CardSe
 ```
 
 Keep `TEMPLATES`/`FORMATS` keys in step with `AdminPhotoCards::save()`'s file naming and with
-this document. The GD fallback in `PhotoCard.php` mirrors the look (ink, red band, logo chip,
-footer rule) but must never print Bangla when `canShapeBengali()` is false.
+this document. The GD fallback in `PhotoCard.php` uses the site's light theme (paper, teal band, logo,
+footer rule) but must draw Bangla only through `BanglaCardText`.
 
 ## Docker note
 

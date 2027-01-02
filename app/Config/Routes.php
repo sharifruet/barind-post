@@ -212,3 +212,5 @@ $routes->delete('mcp', 'Mcp::methodNotAllowed', ['filter' => 'apikey']);
 
 // Open Graph card for articles without a photo (GD-rendered headline card, cached in writable/og)
 $routes->get('/og/(:num)\.png', 'PublicSite::ogImage/$1');
+// An article's photo cropped to 1200×630 for link previews
+$routes->get('/og/(:num)\.jpg', 'PublicSite::ogPhoto/$1');

@@ -65,19 +65,30 @@
     <meta property="og:url" content="<?= current_url() ?>">
     <meta property="og:site_name" content="বারিন্দ পোস্ট">
     <meta property="og:locale" content="bn_BD">
-    <?php if (isset($og_image)): ?>
-    <meta property="og:image" content="<?= esc($og_image) ?>">
-    <meta property="og:image:width" content="<?= (int) ($og_image_width ?? 1200) ?>">
-    <meta property="og:image:height" content="<?= (int) ($og_image_height ?? 630) ?>">
+    <?php
+    // Every page has a share image: its own, or the site's card. Size and type are given only
+    // when known (our own 1200×630 images); wrong ones make Facebook skip or crop the picture.
+    $shareImage  = $og_image ?? asset_url('assets/img/share-default.png');
+    $shareImage  = preg_match('~^https?://~i', $shareImage) ? $shareImage : base_url(ltrim($shareImage, '/'));
+    $isShareCard = ! isset($og_image) || str_starts_with($shareImage, base_url('og/'));
+    ?>
+    <meta property="og:image" content="<?= esc($shareImage) ?>">
+    <?php if ($isShareCard): ?>
+    <meta property="og:image:type" content="<?= str_contains($shareImage, '.jpg') ? 'image/jpeg' : 'image/png' ?>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <?php endif; ?>
+    <meta property="og:image:alt" content="<?= esc($og_title ?? $title ?? 'বারিন্দ পোস্ট') ?>">
+    <?php foreach ($og_article ?? [] as $name => $value): ?>
+    <meta property="article:<?= esc($name, 'attr') ?>" content="<?= esc($value) ?>">
+    <?php endforeach; ?>
     
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="<?= isset($twitter_card) ? esc($twitter_card) : 'summary_large_image' ?>">
     <meta name="twitter:title" content="<?= isset($twitter_title) ? esc($twitter_title) : (isset($title) ? esc($title) : 'বারিন্দ পোস্ট - গোদাগাড়ী, রাজশাহী থেকে প্রকাশিত বরেন্দ্র অঞ্চলের সংবাদ') ?>">
     <meta name="twitter:description" content="<?= isset($twitter_description) ? esc($twitter_description) : (isset($meta_description) ? esc($meta_description) : 'বারিন্দ পোস্ট গোদাগাড়ী, রাজশাহী থেকে প্রকাশিত বরেন্দ্র অঞ্চলের একটি অনলাইন সংবাদমাধ্যম।') ?>">
-    <?php if (isset($og_image)): ?>
-    <meta name="twitter:image" content="<?= esc($og_image) ?>">
-    <?php endif; ?>
+    <meta name="twitter:image" content="<?= esc($shareImage) ?>">
+    <meta name="twitter:image:alt" content="<?= esc($og_title ?? $title ?? 'বারিন্দ পোস্ট') ?>">
     
     <!-- Additional SEO Meta Tags -->
     <meta name="theme-color" content="#0f5c63">

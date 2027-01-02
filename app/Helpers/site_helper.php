@@ -99,9 +99,9 @@ if (! function_exists('photo_card_share_path')) {
 if (! function_exists('og_image_url')) {
     /**
      * Social share image for an article: the card an editor saved as its share image in
-     * admin → Photo Cards (an explicit choice, so it beats the photo); otherwise its photo;
-     * otherwise /og/{id}.png's generated brand card. The saved card's mtime is appended so
-     * Facebook sees a new URL after it is replaced.
+     * admin → Photo Cards (an explicit choice, so it beats the photo); otherwise its photo,
+     * cropped to 1200×630 as /og/{id}.jpg; otherwise /og/{id}.png's generated headline card.
+     * ?v= changes with the content, so Facebook and WhatsApp fetch a replaced image.
      */
     function og_image_url(array $news): string
     {
@@ -110,11 +110,16 @@ if (! function_exists('og_image_url')) {
         if ($id > 0 && is_file($stored)) {
             return base_url('og/' . $id . '.png') . '?v=' . filemtime($stored);
         }
+        $version = \App\Libraries\PhotoCard::VERSION;
         if (! empty($news['image_url'])) {
+            if ($id > 0 && ! preg_match('~^https?://~i', $news['image_url']) && is_file(ROOTPATH . ltrim($news['image_url'], '/'))) {
+                return base_url('og/' . $id . '.jpg') . '?v=' . substr(md5($version . '|' . $news['image_url']), 0, 8);
+            }
+
             return get_image_url($news['image_url']);
         }
 
-        return base_url('og/' . $id . '.png');
+        return base_url('og/' . $id . '.png') . '?v=' . substr(md5($version . '|' . ($news['title'] ?? '')), 0, 8);
     }
 }
 

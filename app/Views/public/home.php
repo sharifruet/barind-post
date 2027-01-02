@@ -10,13 +10,8 @@ $meta_keywords   = 'বারিন্দ পোস্ট, Barind Post, barindpo
 $og_title           = $title;
 $og_description     = $meta_description;
 $og_type            = 'website';
-$og_image           = base_url('public/logo.png');
-$og_image_width     = 149; // the logo's real size, too small for a large card
-$og_image_height    = 149;
-$twitter_card       = 'summary';
 $twitter_title      = $og_title;
 $twitter_description = $og_description;
-$twitter_image      = $og_image;
 
 // WebSite (name + alternateName) is what Google uses for the site name shown above
 // the result; without it the result is labelled with the bare domain.
@@ -240,5 +235,5 @@ $url = static fn (array $n): string => '/news/' . rawurlencode($n['slug'] ?? '')
 <?= $this->endSection() ?>
 <?php
 // Locals do not reach the layout; hand them over after the content so widgets never see them.
-$this->setData(compact('title', 'meta_description', 'meta_keywords', 'og_title', 'og_description', 'og_type', 'og_image', 'og_image_width', 'og_image_height', 'twitter_card', 'twitter_title', 'twitter_description', 'customScripts'));
+$this->setData(compact('title', 'meta_description', 'meta_keywords', 'og_title', 'og_description', 'og_type', 'twitter_title', 'twitter_description', 'customScripts'));
 ?>

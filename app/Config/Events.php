@@ -36,6 +36,15 @@ Events::on('pre_system', static function (): void {
         ob_start(static fn ($buffer) => $buffer);
     }
 
+    // get() routes do not match HEAD, so link-preview bots and uptime checks that ask for the
+    // headers first got a 404. Answer as for GET; the web server leaves the body out. Not for
+    // the admin area, where a few GET links change data.
+    $request = service('request');
+    if ($request instanceof \CodeIgniter\HTTP\IncomingRequest && $request->is('HEAD')
+        && ! preg_match('~^/?(admin|logout|prayer-time)(/|$)~', $request->getPath())) {
+        $request->setMethod('GET');
+    }
+
     /*
      * --------------------------------------------------------------------
      * Debug Toolbar Listeners.
